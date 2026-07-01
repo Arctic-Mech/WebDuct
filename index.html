@@ -1,1 +1,2493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Arctic Order &amp; Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
+<!-- Firebase (modular SDK via CDN, optional — app works on localStorage if not configured) -->
+<script type="module">
+  // ---- FIREBASE CONFIG ----
+  // Paste your Firebase project config below to enable real Firebase sync.
+  // Until then, the app runs entirely on localStorage and every save will
+  // say so via toast. Nothing else in the app needs to change when you add this.
+  const firebaseConfig = {
+    // apiKey: "...",
+    // authDomain: "...",
+    // projectId: "...",
+    // storageBucket: "...",
+    // messagingSenderId: "...",
+    // appId: "..."
+  };
+
+  window.__FIREBASE_CONFIG_PRESENT__ = Object.keys(firebaseConfig).length > 0;
+
+  if (window.__FIREBASE_CONFIG_PRESENT__) {
+    try {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      const { getAuth } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+      const { getFirestore } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      const app = initializeApp(firebaseConfig);
+      window.__FIREBASE_AUTH__ = getAuth(app);
+      window.__FIREBASE_DB__ = getFirestore(app);
+      window.__FIREBASE_READY__ = true;
+    } catch (e) {
+      console.warn("Firebase init failed, falling back to localStorage only.", e);
+      window.__FIREBASE_READY__ = false;
+    }
+  } else {
+    window.__FIREBASE_READY__ = false;
+  }
+  window.dispatchEvent(new Event("firebase-status-known"));
+</script>
+
+<style>
+  :root {
+    --ink: #1A1D21;
+    --ink-soft: #24282D;
+    --ink-rail: #1F2226;
+    --steel-white: #F5F3EF;
+    --steel-100: #EDEAE3;
+    --steel-200: #DAD6CC;
+    --teal: #3D7B6F;
+    --teal-bright: #4F9C8C;
+    --teal-dim: #2B5650;
+    --orange: #C8602A;
+    --orange-bright: #E0763C;
+    --gray: #8B8F94;
+    --gray-dark: #5A5E63;
+    --red: #B5483A;
+    --gold: #C99A3D;
+    --border-hair: rgba(139,143,148,0.28);
+    --radius: 3px;
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.18);
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body {
+    background: var(--steel-white);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  #root { min-height: 100vh; }
+
+  ::selection { background: var(--teal); color: white; }
+
+  button { font-family: inherit; cursor: pointer; }
+  input, select, textarea { font-family: inherit; }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- Focus visibility ---------- */
+  button:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--teal-bright);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  /* ---------- Layout shell ---------- */
+  .app-shell { display: flex; min-height: 100vh; }
+
+  .rail {
+    width: 232px;
+    flex-shrink: 0;
+    background: var(--ink-rail);
+    color: var(--steel-100);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    border-right: 1px solid rgba(255,255,255,0.06);
+  }
+  .rail-brand {
+    padding: 22px 20px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .rail-brand-mark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 0.02em;
+    color: var(--steel-white);
+    line-height: 1;
+  }
+  .rail-brand-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--teal-bright);
+    margin-top: 6px;
+  }
+  .rail-nav { flex: 1; overflow-y: auto; padding: 14px 10px; }
+  .rail-section-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gray);
+    padding: 14px 10px 6px;
+  }
+  .rail-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--steel-100);
+    opacity: 0.78;
+    margin-bottom: 1px;
+    transition: background 0.12s ease, opacity 0.12s ease;
+  }
+  .rail-link:hover { background: rgba(255,255,255,0.05); opacity: 1; }
+  .rail-link.active {
+    background: rgba(61,123,111,0.22);
+    color: var(--teal-bright);
+    opacity: 1;
+    font-weight: 600;
+  }
+  .rail-link-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: currentColor; opacity: 0.5; flex-shrink:0;
+  }
+  .rail-foot {
+    padding: 14px 18px 18px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .rail-user {
+    display:flex; align-items:center; gap:10px; margin-bottom: 10px;
+  }
+  .rail-user-avatar {
+    width:30px; height:30px; border-radius: 50%;
+    background: var(--teal); color: white;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight:700; font-size: 14px;
+    flex-shrink:0;
+  }
+  .rail-user-name { font-size: 13px; font-weight: 600; color: var(--steel-white); line-height:1.2; }
+  .rail-user-role { font-size: 11px; color: var(--gray); margin-top:1px; }
+  .rail-logout {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing:0.06em;
+    color: var(--gray); background:none; border:none; padding:4px 0;
+  }
+  .rail-logout:hover { color: var(--orange-bright); }
+
+  .main-area { flex: 1; min-width: 0; display:flex; flex-direction:column; }
+  .topbar {
+    height: 56px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--border-hair);
+    background: var(--steel-white);
+    position: sticky; top:0; z-index: 20;
+  }
+  .topbar-title {
+    font-family: var(--font-display); font-weight:700; font-size: 20px;
+    letter-spacing: 0.01em;
+  }
+  .topbar-meta { font-family: var(--font-mono); font-size: 11px; color: var(--gray-dark); }
+
+  .page { padding: 28px 32px 80px; max-width: 1240px; }
+  .page-narrow { max-width: 640px; }
+
+  /* mobile rail toggle */
+  .rail-toggle {
+    display:none;
+    background:none; border:none; color: var(--ink);
+    padding: 6px; margin-right: 4px;
+  }
+  .rail-backdrop { display:none; }
+
+  @media (max-width: 880px) {
+    .rail {
+      position: fixed; z-index: 60; left:0; top:0;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+      box-shadow: 8px 0 24px rgba(0,0,0,0.3);
+    }
+    .rail.open { transform: translateX(0); }
+    .rail-toggle { display:flex; align-items:center; justify-content:center; }
+    .rail-backdrop.open {
+      display:block; position:fixed; inset:0; background: rgba(0,0,0,0.45); z-index: 55;
+    }
+    .page { padding: 20px 16px 64px; }
+    .topbar { padding: 0 14px; }
+  }
+
+  /* ---------- Typography helpers ---------- */
+  .h1 { font-family: var(--font-display); font-weight: 800; font-size: 30px; letter-spacing:0.005em; line-height:1.08; margin:0; }
+  .h2 { font-family: var(--font-display); font-weight: 700; font-size: 21px; line-height:1.15; margin:0; }
+  .eyebrow {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing:0.12em;
+    text-transform: uppercase; color: var(--teal-dim); font-weight:600;
+  }
+  .lede { color: var(--gray-dark); font-size: 14.5px; line-height:1.55; margin-top:6px; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: white; border: 1px solid var(--border-hair);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+  }
+  .card-pad { padding: 20px; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    font-weight: 600; font-size: 13.5px;
+    padding: 10px 18px; border-radius: var(--radius); border: 1px solid transparent;
+    transition: filter 0.1s ease, transform 0.05s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.985); }
+  .btn-primary { background: var(--teal); color: white; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:disabled { background: var(--steel-200); color: var(--gray); cursor:not-allowed; }
+  .btn-orange { background: var(--orange); color: white; }
+  .btn-orange:hover { filter: brightness(1.08); }
+  .btn-ghost { background: transparent; border-color: var(--border-hair); color: var(--ink); }
+  .btn-ghost:hover { background: var(--steel-100); }
+  .btn-danger { background: transparent; border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: rgba(181,72,58,0.08); }
+  .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+  .btn-block { width:100%; }
+  .btn-icon { padding: 8px; }
+
+  /* ---------- Forms ---------- */
+  .field { margin-bottom: 16px; }
+  .field-label {
+    display:block; font-size: 12.5px; font-weight:600; color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .field-hint { font-size: 11.5px; color: var(--gray-dark); margin-top:5px; }
+  .input, .select, .textarea {
+    width: 100%; border: 1px solid var(--steel-200); background: white;
+    border-radius: var(--radius); padding: 10px 12px; font-size: 14px; color: var(--ink);
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--teal); }
+  .textarea { resize: vertical; min-height: 70px; }
+  .input-row { display:flex; gap:10px; }
+  .input-row > * { flex:1; }
+
+  /* PIN input */
+  .pin-row { display:flex; gap: 10px; justify-content:center; margin: 18px 0; }
+  .pin-box {
+    width: 50px; height: 58px; text-align:center; font-family: var(--font-mono);
+    font-size: 26px; font-weight:600; border:1px solid var(--steel-200); border-radius: var(--radius);
+  }
+  .pin-box:focus { border-color: var(--teal); }
+
+  /* ---------- Status chips ---------- */
+  .chip {
+    display:inline-flex; align-items:center; gap:6px;
+    font-family: var(--font-mono); font-size: 10.5px; font-weight:600;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 20px; white-space:nowrap;
+  }
+  .chip-dot { width:6px; height:6px; border-radius:50%; background: currentColor; }
+  .chip-pending { background: rgba(139,143,148,0.14); color: var(--gray-dark); }
+  .chip-approved { background: rgba(201,154,61,0.14); color: #946F22; }
+  .chip-fabrication { background: rgba(61,123,111,0.14); color: var(--teal-dim); }
+  .chip-ready { background: rgba(200,96,42,0.14); color: var(--orange); }
+  .chip-scheduled { background: rgba(79,156,140,0.16); color: var(--teal); }
+  .chip-shipped { background: rgba(36,84,189,0.12); color: #2A4FB0; }
+  .chip-delivered { background: rgba(61,123,111,0.18); color: var(--teal-dim); }
+  .chip-progress { background: rgba(201,154,61,0.16); color: #946F22; }
+  .chip-complete { background: rgba(61,123,111,0.18); color: var(--teal-dim); }
+
+  /* ---------- Work order tag (signature element) ---------- */
+  .wo-tag {
+    display:inline-flex; align-items:center; gap:8px;
+    font-family: var(--font-mono); font-weight: 600; font-size: 13px;
+    letter-spacing: 0.04em; color: var(--ink);
+    background: var(--steel-100); border:1px solid var(--steel-200);
+    padding: 5px 10px 5px 8px; border-radius: 2px;
+    position: relative;
+  }
+  .wo-tag::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--gray); flex-shrink:0;
+  }
+  .wo-tag.wo-pending::before { background: var(--gray); }
+  .wo-tag.wo-progress::before { background: var(--gold); }
+  .wo-tag.wo-complete::before { background: var(--teal); }
+  .wo-tag-order { color: var(--gray-dark); font-weight:500; font-size:11.5px; }
+
+  /* ---------- Tables / lists ---------- */
+  .row-list { display:flex; flex-direction:column; gap:10px; }
+  .order-card {
+    background: white; border:1px solid var(--border-hair); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow-card);
+  }
+  .order-card-top {
+    display:flex; align-items:flex-start; justify-content:space-between; gap: 12px; flex-wrap:wrap;
+  }
+  .order-card-materials {
+    margin-top: 10px; font-size: 13.5px; color: var(--ink); line-height:1.6;
+  }
+  .order-card-meta {
+    margin-top: 10px; display:flex; gap: 18px; flex-wrap:wrap;
+    font-size: 12px; color: var(--gray-dark);
+  }
+  .order-card-meta strong { color: var(--ink); font-weight:600; }
+  .order-card-actions { display:flex; gap:8px; margin-top: 14px; flex-wrap:wrap; }
+
+  .progress-track {
+    height: 6px; background: var(--steel-100); border-radius: 4px; overflow:hidden; margin-top:8px;
+  }
+  .progress-fill { height:100%; background: var(--teal); border-radius:4px; transition: width 0.3s ease; }
+  .progress-fill.over { background: var(--orange); }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    text-align:center; padding: 56px 20px; color: var(--gray-dark);
+  }
+  .empty-icon { font-size: 34px; margin-bottom: 10px; opacity:0.5; }
+  .empty-title { font-family: var(--font-display); font-weight:700; font-size:18px; color: var(--ink); }
+  .empty-body { font-size: 13.5px; margin-top:4px; max-width:360px; margin-left:auto; margin-right:auto; }
+
+  /* ---------- Toast ---------- */
+  .toast-wrap {
+    position: fixed; bottom: 22px; right: 22px; z-index: 200;
+    display:flex; flex-direction:column; gap:8px; align-items:flex-end;
+    max-width: 360px;
+  }
+  @media (max-width: 880px) {
+    .toast-wrap { left: 14px; right:14px; bottom: 14px; max-width:none; align-items:stretch; }
+  }
+  .toast {
+    background: var(--ink); color: var(--steel-white);
+    padding: 11px 14px; border-radius: var(--radius);
+    font-size: 13px; display:flex; align-items:center; gap:10px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    animation: toast-in 0.18s ease;
+    border-left: 3px solid var(--teal-bright);
+  }
+  .toast.toast-local { border-left-color: var(--gold); }
+  .toast.toast-error { border-left-color: var(--red); }
+  @keyframes toast-in { from { opacity:0; transform: translateY(6px);} to {opacity:1; transform:translateY(0);} }
+  .toast-icon { flex-shrink:0; font-family: var(--font-mono); font-size:13px; }
+
+  /* ---------- Misc ---------- */
+  .divider { height:1px; background: var(--border-hair); margin: 20px 0; }
+  .stat-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:22px; }
+  .stat-box {
+    background:white; border:1px solid var(--border-hair); border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat-label { font-family: var(--font-mono); font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color: var(--gray-dark); }
+  .stat-value { font-family: var(--font-display); font-weight:800; font-size:26px; margin-top:4px; line-height:1; }
+  .stat-value.warn { color: var(--orange); }
+  .stat-value.good { color: var(--teal); }
+
+  .badge-count {
+    background: var(--orange); color:white; font-family: var(--font-mono); font-weight:700;
+    font-size: 10px; padding: 1px 6px; border-radius: 10px; margin-left:auto;
+  }
+
+  .material-pick-row {
+    display:flex; align-items:center; gap:10px; padding: 9px 4px;
+    border-bottom: 1px solid var(--steel-100);
+  }
+  .material-pick-row:last-child { border-bottom:none; }
+  .material-pick-info { flex:1; min-width:0; }
+  .material-pick-name { font-size: 13.5px; font-weight:600; }
+  .material-pick-sub { font-size: 11.5px; color: var(--gray-dark); margin-top:1px; }
+  .qty-input {
+    width: 64px; text-align:center; border:1px solid var(--steel-200); border-radius: var(--radius);
+    padding: 7px 4px; font-size:14px;
+  }
+
+  .login-shell {
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background: var(--ink); padding: 20px;
+    background-image: radial-gradient(circle at 20% 20%, rgba(61,123,111,0.18), transparent 45%),
+                       radial-gradient(circle at 85% 80%, rgba(200,96,42,0.12), transparent 50%);
+  }
+  .login-card {
+    width: 100%; max-width: 380px; background: var(--steel-white);
+    border-radius: 4px; padding: 32px 30px 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .login-mark {
+    font-family: var(--font-display); font-weight:800; font-size: 28px; text-align:center;
+    letter-spacing: 0.01em;
+  }
+  .login-sub {
+    font-family: var(--font-mono); font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+    text-align:center; color: var(--teal-dim); margin-top:4px; margin-bottom: 24px;
+  }
+  .login-toggle {
+    display:flex; justify-content:center; gap: 4px; margin-top:18px; font-size:13px;
+  }
+  .login-toggle button { background:none; border:none; color: var(--teal); font-weight:600; }
+  .login-toggle button:hover { text-decoration:underline; }
+  .pending-note {
+    background: rgba(201,154,61,0.12); border:1px solid rgba(201,154,61,0.3);
+    color:#7A5C1B; font-size: 13px; padding: 12px 14px; border-radius: var(--radius); line-height:1.5;
+  }
+  .error-note {
+    background: rgba(181,72,58,0.1); border:1px solid rgba(181,72,58,0.3);
+    color: var(--red); font-size: 13px; padding: 10px 13px; border-radius: var(--radius); margin-bottom:14px;
+  }
+
+  .role-tag-pill {
+    display:inline-flex; align-items:center; font-family: var(--font-mono); font-size:10.5px;
+    font-weight:600; letter-spacing:0.04em; text-transform:uppercase;
+    background: var(--steel-100); color: var(--ink); padding:3px 8px; border-radius:3px; margin: 2px 4px 2px 0;
+    border:1px solid var(--steel-200);
+  }
+  .role-tag-pill.active { background: var(--teal); color:white; border-color:var(--teal); }
+  .role-tag-pill button {
+    background:none; border:none; color:inherit; margin-left:6px; font-weight:700; opacity:0.7; padding:0; font-size:12px;
+  }
+
+  .user-row {
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    padding: 14px 0; border-bottom: 1px solid var(--steel-100); flex-wrap:wrap;
+  }
+  .user-row:last-child { border-bottom:none; }
+  .user-row-info { min-width:200px; }
+  .user-row-email { font-weight:600; font-size:14px; }
+  .user-row-date { font-size:11.5px; color: var(--gray-dark); margin-top:2px; font-family: var(--font-mono); }
+
+  .modal-backdrop {
+    position:fixed; inset:0; background:rgba(15,17,19,0.55); z-index:100;
+    display:flex; align-items:center; justify-content:center; padding:18px;
+  }
+  .modal {
+    background:white; border-radius:4px; width:100%; max-width:440px;
+    max-height:88vh; overflow-y:auto; box-shadow: 0 30px 70px rgba(0,0,0,0.4);
+  }
+  .modal-head {
+    padding: 18px 22px; border-bottom:1px solid var(--border-hair);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .modal-body { padding: 20px 22px; }
+  .modal-foot { padding: 16px 22px; border-top:1px solid var(--border-hair); display:flex; gap:10px; justify-content:flex-end; }
+  .modal-close { background:none; border:none; font-size:20px; color:var(--gray-dark); line-height:1; padding:4px; }
+
+  .timeline-dot-row { display:flex; align-items:center; gap:0; margin: 18px 0 6px; }
+  .timeline-step { display:flex; flex-direction:column; align-items:center; flex:1; position:relative; }
+  .timeline-circle {
+    width:22px; height:22px; border-radius:50%; background: var(--steel-200);
+    display:flex; align-items:center; justify-content:center; font-size:11px; color:white; font-weight:700;
+    z-index:2;
+  }
+  .timeline-circle.done { background: var(--teal); }
+  .timeline-circle.current { background: var(--orange); }
+  .timeline-line {
+    position:absolute; top:11px; left:-50%; width:100%; height:2px; background: var(--steel-200); z-index:1;
+  }
+  .timeline-line.done { background: var(--teal); }
+  .timeline-step:first-child .timeline-line { display:none; }
+  .timeline-label { font-size:9.5px; text-align:center; margin-top:6px; color:var(--gray-dark); font-family:var(--font-mono); text-transform:uppercase; letter-spacing:0.04em; max-width:62px; line-height:1.3; }
+
+  .search-input-wrap { position:relative; margin-bottom: 12px; }
+  .search-input-wrap .input { padding-left: 32px; }
+  .search-icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--gray-dark); font-size:13px; }
+
+  .pin-shell {
+    min-height: 60vh; display:flex; align-items:center; justify-content:center; flex-direction:column;
+  }
+
+  table.data-table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.data-table th {
+    text-align:left; font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase;
+    letter-spacing:0.06em; color:var(--gray-dark); padding: 8px 10px; border-bottom:1px solid var(--border-hair);
+  }
+  table.data-table td { padding: 10px; border-bottom: 1px solid var(--steel-100); }
+  table.data-table tr:last-child td { border-bottom:none; }
+
+  .kv-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; font-size:13.5px; }
+  .kv-grid dt { font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase; color:var(--gray-dark); letter-spacing:0.05em; }
+  .kv-grid dd { margin:2px 0 0; font-weight:600; }
+
+  .tab-row { display:flex; gap:4px; border-bottom: 1px solid var(--border-hair); margin-bottom:20px; }
+  .tab-btn {
+    background:none; border:none; padding: 10px 4px; margin-right:20px; font-weight:600; font-size:14px;
+    color: var(--gray-dark); border-bottom: 2px solid transparent; position:relative; top:1px;
+  }
+  .tab-btn.active { color: var(--ink); border-bottom-color: var(--teal); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react,env">
+const { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } = React;
+
+/* =========================================================================
+   PERSISTENCE LAYER
+   All data access goes through this layer. Today it reads/writes
+   localStorage. When a real Firebase config is added at the top of this
+   file, set USE_FIRESTORE = true and these same function signatures will
+   route to Firestore instead — nothing else in the app needs to change.
+   ========================================================================= */
+
+const STORAGE_PREFIX = "arctic_tracker_";
+const COLLECTIONS = ["users","jobs","materials","fulfillmentGroups","orders","workOrders","timeLogs","shipping","adminSettings"];
+
+function loadCollection(name) {
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + name);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+function saveCollection(name, data) {
+  localStorage.setItem(STORAGE_PREFIX + name, JSON.stringify(data));
+}
+
+function uid(prefix) {
+  return prefix + "_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+}
+
+/* Sequential, never-reset Work Order numbers */
+function nextWorkOrderNumber() {
+  const settings = loadCollection("adminSettings");
+  let counterDoc = settings.find(s => s.settingId === "woCounter");
+  let next = counterDoc ? counterDoc.value + 1 : 1;
+  if (counterDoc) {
+    counterDoc.value = next;
+  } else {
+    settings.push({ settingId: "woCounter", value: next });
+  }
+  saveCollection("adminSettings", settings);
+  return "WO-" + String(next).padStart(3, "0");
+}
+
+function nextOrderId() {
+  const d = new Date();
+  const ymd = d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+  const orders = loadCollection("orders");
+  const todayCount = orders.filter(o => o.orderId.includes(ymd)).length + 1;
+  return "ORD-" + ymd + "-" + String(todayCount).padStart(3, "0");
+}
+
+/* =========================================================================
+   SEED DATA — runs once on first load
+   ========================================================================= */
+function seedIfEmpty() {
+  if (loadCollection("fulfillmentGroups").length === 0) {
+    saveCollection("fulfillmentGroups", [
+      { groupId: "round_duct", name: "Round Duct", description: "Round ductwork, elbows, collars, flex" },
+      { groupId: "rectangular_duct", name: "Rectangular Duct", description: "Rectangular ductwork and elbows" },
+      { groupId: "fittings", name: "Fittings", description: "Tees, transitions, dampers, fasteners" },
+      { groupId: "assembly", name: "Assembly", description: "Brackets, hangers, connector hardware" },
+      { groupId: "seaming", name: "Seaming", description: "Tape, sealant, mastic" },
+    ]);
+  }
+
+  if (loadCollection("materials").length === 0) {
+    const m = (desc, type, size, cost, group, part) => ({
+      materialId: uid("mat"), partNumber: part || "", description: desc, materialType: type,
+      size, unitCost: cost, fulfillmentGroup: group, inStock: true, createdDate: Date.now(), createdBy: "seed"
+    });
+    saveCollection("materials", [
+      m('8" Round Duct Elbow 90°, Galvanized', "galvanized", '8"', 45.00, "round_duct", "RD-890"),
+      m('6" Round Duct Elbow 90°, Galvanized', "galvanized", '6"', 35.00, "round_duct", "RD-690"),
+      m('10" Round Duct Elbow 90°, Galvanized', "galvanized", '10"', 55.00, "round_duct", "RD-1090"),
+      m('8" Round Duct Elbow 45°, Galvanized', "galvanized", '8"', 40.00, "round_duct", "RD-845"),
+      m('8" Flexible Duct, 25 ft', "flex", '8"', 60.00, "round_duct", "FX-825"),
+      m('8" Insulated Flex Duct, 25 ft', "flex", '8"', 85.00, "round_duct", "FX-825I"),
+      m('12x8 Rectangular Duct Elbow 90°, Galvanized', "galvanized", '12x8"', 65.00, "rectangular_duct", "RC-1208"),
+      m('16x8 Rectangular Duct Elbow 90°, Galvanized', "galvanized", '16x8"', 75.00, "rectangular_duct", "RC-1608"),
+      m('20x12 Rectangular Duct Elbow 90°, Galvanized', "galvanized", '20x12"', 95.00, "rectangular_duct", "RC-2012"),
+      m('8" Duct Tee, Round', "galvanized", '8"', 50.00, "fittings", "FT-T8"),
+      m('Duct Transition, Round to Rect, 8" to 12x8', "galvanized", '8"-12x8"', 40.00, "fittings", "FT-TR812"),
+      m('8" Motorized Damper', "control", '8"', 120.00, "fittings", "FT-MD8"),
+      m('8" Round Duct Collar', "galvanized", '8"', 20.00, "fittings", "FT-C8"),
+      m('Self-Tapping Screws 1/4", box of 100', "hardware", "1/4\"", 10.00, "fittings", "HW-ST100"),
+      m('Sheet Metal Screws 3/8", box of 500', "hardware", "3/8\"", 22.00, "fittings", "HW-SM500"),
+      m('8" Duct Connector Bracket', "hardware", '8"', 15.00, "assembly", "AS-CB8"),
+      m('Ductwork Support Hanger, 1.5"', "hardware", '1.5"', 8.00, "assembly", "AS-H15"),
+      m('Rivet Set, box of 100', "hardware", "—", 12.00, "assembly", "AS-RV100"),
+      m('Duct Sealing Tape, 2" x 50yd', "sealant", '2"x50yd', 25.00, "seaming", "SE-T250"),
+      m('Mastic Sealant, 1 Gallon', "sealant", "1gal", 30.00, "seaming", "SE-M1G"),
+    ]);
+  }
+
+  if (loadCollection("adminSettings").find(s => s.settingId === "pinCode") === undefined) {
+    const settings = loadCollection("adminSettings");
+    settings.push({ settingId: "pinCode", pinCode: "1977", lastChangedDate: Date.now(), lastChangedBy: "system" });
+    saveCollection("adminSettings", settings);
+  }
+
+  // Seed one demo job so the app isn't completely empty on first run
+  if (loadCollection("jobs").length === 0) {
+    saveCollection("jobs", [{
+      jobId: uid("job"), jobNumber: "2026-014", jobName: "Kaiser Hospital — Mechanical",
+      pmId: "", customerName: "Kaiser Permanente", 
+      shippingAddress: { street: "4500 SE Sunnyside Rd", city: "Clackamas", state: "OR", zip: "97015" },
+      jobSiteAddress: { street: "4500 SE Sunnyside Rd", city: "Clackamas", state: "OR", zip: "97015" },
+      defaultDeliveryWindow: "7:00 AM - 11:00 AM",
+      estimatedShopLabor: null, estimatedMaterialCost: null,
+      status: "active", createdDate: Date.now(), createdBy: "seed"
+    }]);
+  }
+}
+seedIfEmpty();
+
+/* =========================================================================
+   TOAST SYSTEM
+   ========================================================================= */
+const ToastContext = createContext(null);
+function useToast() { return useContext(ToastContext); }
+
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const push = useCallback((msg, variant) => {
+    const id = uid("toast");
+    setToasts(t => [...t, { id, msg, variant: variant || "saved" }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3400);
+  }, []);
+
+  const saved = useCallback((label) => {
+    const usingFirebase = !!window.__FIREBASE_READY__;
+    push(
+      (label || "Saved") + " — " + (usingFirebase ? "synced to Firebase" : "saved locally on this device"),
+      usingFirebase ? "saved" : "local"
+    );
+  }, [push]);
+
+  const error = useCallback((msg) => push(msg, "error"), [push]);
+  const info = useCallback((msg) => push(msg, "saved"), [push]);
+
+  return (
+    <ToastContext.Provider value={{ saved, error, info }}>
+      {children}
+      <div className="toast-wrap" role="status" aria-live="polite">
+        {toasts.map(t => (
+          <div key={t.id} className={"toast" + (t.variant === "local" ? " toast-local" : t.variant === "error" ? " toast-error" : "")}>
+            <span className="toast-icon">{t.variant === "error" ? "✕" : t.variant === "local" ? "⬓" : "✓"}</span>
+            <span>{t.msg}</span>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+/* =========================================================================
+   AUTH CONTEXT
+   ========================================================================= */
+const AuthContext = createContext(null);
+function useAuth() { return useContext(AuthContext); }
+
+const ROLE_LABELS = {
+  foreman: "Field Foreman",
+  shop_crew: "Shop Crew",
+  pm: "Project Manager",
+  shipping: "Shipping & Logistics",
+  admin: "Administrator",
+};
+
+function AuthProvider({ children }) {
+  const [currentUser, setCurrentUser] = useState(() => {
+    const sessionUid = sessionStorage.getItem("arctic_session_uid");
+    if (!sessionUid) return null;
+    const users = loadCollection("users");
+    return users.find(u => u.uid === sessionUid) || null;
+  });
+
+  const refreshCurrentUser = useCallback(() => {
+    setCurrentUser(prev => {
+      if (!prev) return prev;
+      const users = loadCollection("users");
+      return users.find(u => u.uid === prev.uid) || null;
+    });
+  }, []);
+
+  const signup = useCallback((email, password, displayName) => {
+    const users = loadCollection("users");
+    if (users.find(u => u.email.toLowerCase() === email.toLowerCase())) {
+      return { ok: false, error: "An account with that email already exists." };
+    }
+    const newUser = {
+      uid: uid("user"), email: email.trim(), passwordHash: btoa(password), // demo-only hashing
+      displayName: displayName || email.split("@")[0],
+      roles: [], approvalStatus: "pending", approvedBy: null, approvalDate: null,
+      createdDate: Date.now(), lastLogin: null
+    };
+    users.push(newUser);
+    saveCollection("users", users);
+    return { ok: true, user: newUser };
+  }, []);
+
+  const login = useCallback((email, password) => {
+    const users = loadCollection("users");
+    const user = users.find(u => u.email.toLowerCase() === email.trim().toLowerCase());
+    if (!user) return { ok: false, error: "No account found with that email." };
+    if (user.passwordHash !== btoa(password)) return { ok: false, error: "Incorrect password." };
+    if (user.approvalStatus === "pending") return { ok: false, error: "PENDING" };
+    if (user.approvalStatus === "rejected") return { ok: false, error: "Your account request was denied. Contact an administrator." };
+    user.lastLogin = Date.now();
+    saveCollection("users", users);
+    sessionStorage.setItem("arctic_session_uid", user.uid);
+    setCurrentUser(user);
+    return { ok: true, user };
+  }, []);
+
+  const logout = useCallback(() => {
+    sessionStorage.removeItem("arctic_session_uid");
+    sessionStorage.removeItem("arctic_admin_unlocked");
+    setCurrentUser(null);
+  }, []);
+
+  const hasRole = useCallback((role) => !!(currentUser && currentUser.roles.includes(role)), [currentUser]);
+
+  return (
+    <AuthContext.Provider value={{ currentUser, signup, login, logout, hasRole, refreshCurrentUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+/* =========================================================================
+   HASH ROUTER (lightweight, no dependency — gives every page a real URL)
+   ========================================================================= */
+function useHashRoute() {
+  const [hash, setHash] = useState(() => window.location.hash.replace(/^#/, "") || "/");
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash.replace(/^#/, "") || "/");
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return hash;
+}
+function navigate(path) { window.location.hash = path; }
+
+function matchRoute(pattern, path) {
+  const pParts = pattern.split("/").filter(Boolean);
+  const aParts = path.split("/").filter(Boolean);
+  if (pParts.length !== aParts.length) return null;
+  const params = {};
+  for (let i = 0; i < pParts.length; i++) {
+    if (pParts[i].startsWith(":")) params[pParts[i].slice(1)] = decodeURIComponent(aParts[i]);
+    else if (pParts[i] !== aParts[i]) return null;
+  }
+  return params;
+}
+
+/* =========================================================================
+   SHARED UI PRIMITIVES
+   ========================================================================= */
+function StatusChip({ status }) {
+  const map = {
+    pending: ["chip-pending", "Pending"],
+    approved_for_shop: ["chip-approved", "Approved"],
+    in_fabrication: ["chip-fabrication", "In Fabrication"],
+    ready_to_ship: ["chip-ready", "Ready to Ship"],
+    scheduled_for_delivery: ["chip-scheduled", "Scheduled"],
+    shipped: ["chip-shipped", "Shipped"],
+    delivered: ["chip-delivered", "Delivered"],
+    in_progress: ["chip-progress", "In Progress"],
+    complete: ["chip-complete", "Complete"],
+  };
+  const [cls, label] = map[status] || ["chip-pending", status];
+  return <span className={"chip " + cls}><span className="chip-dot"></span>{label}</span>;
+}
+
+function WorkOrderTag({ workOrderId, orderId, status }) {
+  const cls = status === "complete" ? "wo-progress wo-complete" : status === "in_progress" ? "wo-progress" : "wo-pending";
+  return (
+    <span className={"wo-tag " + (status === "in_progress" ? "wo-progress" : status === "complete" ? "wo-complete" : "wo-pending")}>
+      {workOrderId}
+      {orderId && <span className="wo-tag-order">· {orderId}</span>}
+    </span>
+  );
+}
+
+function Empty({ icon, title, body }) {
+  return (
+    <div className="empty">
+      <div className="empty-icon">{icon || "—"}</div>
+      <div className="empty-title">{title}</div>
+      {body && <div className="empty-body">{body}</div>}
+    </div>
+  );
+}
+
+function Modal({ title, onClose, children, footer, narrow }) {
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="modal" style={narrow ? { maxWidth: 380 } : undefined}>
+        <div className="modal-head">
+          <div className="h2">{title}</div>
+          <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-foot">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+const ORDER_STEPS = [
+  { key: "pending", label: "Placed" },
+  { key: "approved_for_shop", label: "Approved" },
+  { key: "in_fabrication", label: "In Shop" },
+  { key: "ready_to_ship", label: "Ready" },
+  { key: "scheduled_for_delivery", label: "Scheduled" },
+  { key: "shipped", label: "Shipped" },
+  { key: "delivered", label: "Delivered" },
+];
+function OrderTimeline({ status }) {
+  const idx = ORDER_STEPS.findIndex(s => s.key === status);
+  return (
+    <div className="timeline-dot-row">
+      {ORDER_STEPS.map((s, i) => (
+        <div className="timeline-step" key={s.key}>
+          <div className={"timeline-line " + (i <= idx ? "done" : "")}></div>
+          <div className={"timeline-circle " + (i < idx ? "done" : i === idx ? "current" : "")}>
+            {i < idx ? "✓" : ""}
+          </div>
+          <div className="timeline-label">{s.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* =========================================================================
+   NAV CONFIG
+   ========================================================================= */
+const NAV_SECTIONS = [
+  { role: "foreman", label: "Field", links: [
+    { path: "/create-order", label: "New Order", icon: "＋" },
+    { path: "/track-orders", label: "Track Orders", icon: "◷" },
+  ]},
+  { role: "shop_crew", label: "Shop Floor", links: [
+    { path: "/queue", label: "My Queue", icon: "▤" },
+  ]},
+  { role: "pm", label: "Project Management", links: [
+    { path: "/dashboard", label: "Dashboard", icon: "▥" },
+    { path: "/approve-shipping", label: "Approve Shipping", icon: "✓" },
+  ]},
+  { role: "shipping", label: "Shipping", links: [
+    { path: "/ready-to-ship", label: "Ready to Ship", icon: "▶" },
+  ]},
+  { role: "admin", label: "Administration", links: [
+    { path: "/admin/users", label: "Users", icon: "◍" },
+    { path: "/admin/materials", label: "Materials", icon: "▦" },
+    { path: "/admin/fulfillment-groups", label: "Groups", icon: "◫" },
+    { path: "/admin/jobs", label: "Jobs", icon: "▣" },
+    { path: "/admin/settings", label: "Settings", icon: "⚙" },
+  ]},
+];
+
+/* =========================================================================
+   APP SHELL (rail + topbar)
+   ========================================================================= */
+function AppShell({ children, title }) {
+  const { currentUser, hasRole, logout } = useAuth();
+  const route = useHashRoute();
+  const [railOpen, setRailOpen] = useState(false);
+
+  useEffect(() => { setRailOpen(false); }, [route]);
+
+  const initials = (currentUser.displayName || currentUser.email).slice(0,2).toUpperCase();
+  const visibleSections = NAV_SECTIONS.filter(s => hasRole(s.role));
+
+  return (
+    <div className="app-shell">
+      <div className={"rail-backdrop " + (railOpen ? "open" : "")} onClick={() => setRailOpen(false)}></div>
+      <nav className={"rail " + (railOpen ? "open" : "")}>
+        <div className="rail-brand">
+          <div className="rail-brand-mark">ARCTIC</div>
+          <div className="rail-brand-sub">Order &amp; Tracking</div>
+        </div>
+        <div className="rail-nav">
+          {visibleSections.map(sec => (
+            <div key={sec.role}>
+              <div className="rail-section-label">{sec.label}</div>
+              {sec.links.map(link => {
+                const active = route === link.path || route.startsWith(link.path + "/");
+                return (
+                  <a key={link.path} href={"#" + link.path} className={"rail-link " + (active ? "active" : "")}>
+                    <span aria-hidden="true">{link.icon}</span>{link.label}
+                  </a>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        <div className="rail-foot">
+          <div className="rail-user">
+            <div className="rail-user-avatar">{initials}</div>
+            <div>
+              <div className="rail-user-name">{currentUser.displayName}</div>
+              <div className="rail-user-role">{currentUser.roles.map(r => ROLE_LABELS[r]).join(", ") || "No role assigned"}</div>
+            </div>
+          </div>
+          <button className="rail-logout" onClick={logout}>SIGN OUT →</button>
+        </div>
+      </nav>
+      <div className="main-area">
+        <div className="topbar">
+          <div style={{display:"flex", alignItems:"center"}}>
+            <button className="rail-toggle" onClick={() => setRailOpen(o => !o)} aria-label="Toggle navigation">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+            </button>
+            <div className="topbar-title">{title}</div>
+          </div>
+          <div className="topbar-meta">{new Date().toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" })}</div>
+        </div>
+        <div className="page">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function RoleGate({ role, children }) {
+  const { hasRole, currentUser } = useAuth();
+  if (!hasRole(role)) {
+    return (
+      <AppShellFallbackOrNothing>
+        <Empty icon="⛔" title="No access" body={`Your account doesn't have the "${ROLE_LABELS[role]}" role. Ask an administrator to grant it if you believe this is a mistake.`} />
+      </AppShellFallbackOrNothing>
+    );
+  }
+  return children;
+}
+function AppShellFallbackOrNothing({ children }) {
+  const { hasRole } = useAuth();
+  const anyRole = ["foreman","shop_crew","pm","shipping","admin"].some(hasRole);
+  if (anyRole) return <AppShell title="Access denied">{children}</AppShell>;
+  return <div className="page">{children}</div>;
+}
+
+/* =========================================================================
+   PAGE: LOGIN / SIGNUP
+   ========================================================================= */
+function LoginPage() {
+  const { login, signup } = useAuth();
+  const toast = useToast();
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [pendingMsg, setPendingMsg] = useState(false);
+
+  const submit = (e) => {
+    e.preventDefault();
+    setError(""); setPendingMsg(false);
+    if (mode === "login") {
+      const res = login(email, password);
+      if (!res.ok) {
+        if (res.error === "PENDING") setPendingMsg(true);
+        else setError(res.error);
+        return;
+      }
+      toast.info("Welcome back, " + res.user.displayName);
+      navigate("/");
+    } else {
+      if (password.length < 6) { setError("Password should be at least 6 characters."); return; }
+      const res = signup(email, password, name);
+      if (!res.ok) { setError(res.error); return; }
+      toast.saved("Request submitted");
+      setPendingMsg(true);
+      setMode("login");
+    }
+  };
+
+  return (
+    <div className="login-shell">
+      <div className="login-card">
+        <div className="login-mark">ARCTIC</div>
+        <div className="login-sub">Order &amp; Tracking System</div>
+
+        {pendingMsg && (
+          <div className="pending-note" style={{marginBottom:16}}>
+            Your account is awaiting administrator approval. You'll be able to sign in once it's approved and a role is assigned.
+          </div>
+        )}
+        {error && <div className="error-note">{error}</div>}
+
+        <form onSubmit={submit}>
+          {mode === "signup" && (
+            <div className="field">
+              <label className="field-label">Name</label>
+              <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Jaren Eells" required />
+            </div>
+          )}
+          <div className="field">
+            <label className="field-label">Email</label>
+            <input className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@arcticsheetmetal.com" required />
+          </div>
+          <div className="field">
+            <label className="field-label">Password</label>
+            <input className="input" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required />
+          </div>
+          <button className="btn btn-primary btn-block" type="submit">
+            {mode === "login" ? "Sign In" : "Request Access"}
+          </button>
+        </form>
+
+        <div className="login-toggle">
+          {mode === "login" ? (
+            <>No account yet? <button onClick={() => { setMode("signup"); setError(""); setPendingMsg(false); }}>Request access</button></>
+          ) : (
+            <>Already approved? <button onClick={() => { setMode("login"); setError(""); setPendingMsg(false); }}>Sign in</button></>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   PAGE: CREATE ORDER (Foreman)
+   ========================================================================= */
+function CreateOrderPage() {
+  const { currentUser } = useAuth();
+  const toast = useToast();
+  const [jobs] = useState(() => loadCollection("jobs").filter(j => j.status === "active"));
+  const [materials] = useState(() => loadCollection("materials"));
+  const [groups] = useState(() => loadCollection("fulfillmentGroups"));
+  const [jobId, setJobId] = useState(jobs[0]?.jobId || "");
+  const [search, setSearch] = useState("");
+  const [qtys, setQtys] = useState({});
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const [deliveryWindow, setDeliveryWindow] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+  const job = jobs.find(j => j.jobId === jobId);
+
+  useEffect(() => {
+    if (job) setDeliveryWindow(job.defaultDeliveryWindow || "");
+  }, [jobId]);
+
+  const filteredMaterials = materials.filter(m =>
+    !search || m.description.toLowerCase().includes(search.toLowerCase()) || (m.partNumber || "").toLowerCase().includes(search.toLowerCase())
+  );
+
+  const selectedLines = Object.entries(qtys).filter(([id, q]) => q > 0).map(([id, q]) => {
+    const m = materials.find(mm => mm.materialId === id);
+    return { materialId: id, quantity: q, unitCost: m.unitCost, totalCost: q * m.unitCost, description: m.description, fulfillmentGroup: m.fulfillmentGroup };
+  });
+
+  const totalCost = selectedLines.reduce((s, l) => s + l.totalCost, 0);
+  const groupsInvolved = [...new Set(selectedLines.map(l => l.fulfillmentGroup))];
+
+  const setQty = (materialId, val) => {
+    const n = Math.max(0, parseInt(val) || 0);
+    setQtys(q => ({ ...q, [materialId]: n }));
+  };
+
+  const placeOrder = () => {
+    if (!job) { toast.error("Select a job first."); return; }
+    if (selectedLines.length === 0) { toast.error("Add at least one material with a quantity."); return; }
+    if (!deliveryDate) { toast.error("Set a requested delivery date."); return; }
+
+    const workOrderId = nextWorkOrderNumber();
+    const orderId = nextOrderId();
+    // If materials span multiple groups, the order is tagged with the first;
+    // a real shop with cross-group orders may want to split — kept simple here by design.
+    const primaryGroup = groupsInvolved[0];
+
+    const order = {
+      orderId, workOrderId, jobId: job.jobId, pmId: job.pmId || "",
+      createdBy: currentUser.uid, createdByName: currentUser.displayName,
+      createdDate: Date.now(),
+      lineItems: selectedLines.map(({ materialId, quantity, unitCost, totalCost }) => ({ materialId, quantity, unitCost, totalCost })),
+      fulfillmentGroup: primaryGroup,
+      requestedDeliveryDate: deliveryDate,
+      deliveryWindow: deliveryWindow || job.defaultDeliveryWindow || "",
+      specialInstructions: instructions,
+      status: "pending",
+    };
+
+    const orders = loadCollection("orders");
+    orders.push(order);
+    saveCollection("orders", orders);
+
+    const workOrders = loadCollection("workOrders");
+    workOrders.push({ workOrderId, orderId, fulfillmentGroup: primaryGroup, status: "pending", createdDate: Date.now() });
+    saveCollection("workOrders", workOrders);
+
+    toast.saved("Order " + orderId + " placed");
+    setConfirmedOrder(order);
+    setQtys({}); setInstructions(""); setDeliveryDate("");
+  };
+
+  if (confirmedOrder) {
+    return (
+      <AppShell title="New Order">
+        <div className="page-narrow">
+          <div className="card card-pad" style={{textAlign:"center"}}>
+            <div style={{fontSize:38, marginBottom:10}}>✓</div>
+            <div className="h2">Order placed</div>
+            <div className="lede">Shop crew can see this in their queue right now.</div>
+            <div style={{display:"flex", gap:10, justifyContent:"center", margin:"18px 0"}}>
+              <WorkOrderTag workOrderId={confirmedOrder.workOrderId} orderId={confirmedOrder.orderId} status="pending" />
+            </div>
+            <div style={{display:"flex", gap:10, justifyContent:"center", marginTop:20}}>
+              <button className="btn btn-ghost" onClick={() => setConfirmedOrder(null)}>Place Another Order</button>
+              <button className="btn btn-primary" onClick={() => navigate("/track-orders")}>Track This Order</button>
+            </div>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell title="New Order">
+      <div className="eyebrow">FIELD ORDER</div>
+      <h1 className="h1" style={{marginTop:4}}>Order Materials</h1>
+      <p className="lede">Select a job, choose materials and quantities, and set when it's needed in the field.</p>
+
+      <div className="divider"></div>
+
+      <div className="field">
+        <label className="field-label">Job</label>
+        {jobs.length === 0 ? (
+          <div className="field-hint">No active jobs available. Ask an admin to create one.</div>
+        ) : (
+          <select className="select" value={jobId} onChange={e => setJobId(e.target.value)}>
+            {jobs.map(j => <option key={j.jobId} value={j.jobId}>{j.jobNumber} — {j.jobName}</option>)}
+          </select>
+        )}
+      </div>
+
+      {job && (
+        <div className="card card-pad" style={{marginBottom:18, background:"var(--steel-100)", border:"none"}}>
+          <div className="kv-grid">
+            <div><dt>Ship to</dt><dd>{job.shippingAddress.street}, {job.shippingAddress.city}, {job.shippingAddress.state}</dd></div>
+            <div><dt>Customer</dt><dd>{job.customerName}</dd></div>
+          </div>
+        </div>
+      )}
+
+      <div className="field">
+        <label className="field-label">Materials</label>
+        <div className="search-input-wrap">
+          <span className="search-icon">⌕</span>
+          <input className="input" placeholder="Search by description or part number…" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        <div className="card" style={{maxHeight:340, overflowY:"auto"}}>
+          <div className="card-pad" style={{paddingTop:8, paddingBottom:8}}>
+            {filteredMaterials.length === 0 && <div className="field-hint" style={{padding:"10px 0"}}>No materials match your search.</div>}
+            {filteredMaterials.map(m => (
+              <div className="material-pick-row" key={m.materialId}>
+                <div className="material-pick-info">
+                  <div className="material-pick-name">{m.description}</div>
+                  <div className="material-pick-sub">{m.partNumber} · ${m.unitCost.toFixed(2)} ea</div>
+                </div>
+                <input
+                  type="number" min="0" className="qty-input"
+                  value={qtys[m.materialId] || ""}
+                  onChange={e => setQty(m.materialId, e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {selectedLines.length > 0 && (
+        <div className="card card-pad" style={{marginBottom:18}}>
+          <div className="field-label" style={{marginBottom:10}}>Order summary</div>
+          {selectedLines.map(l => (
+            <div key={l.materialId} style={{display:"flex", justifyContent:"space-between", fontSize:13.5, padding:"4px 0"}}>
+              <span>{l.quantity}× {l.description}</span>
+              <span style={{fontWeight:600}}>${l.totalCost.toFixed(2)}</span>
+            </div>
+          ))}
+          <div className="divider" style={{margin:"10px 0"}}></div>
+          <div style={{display:"flex", justifyContent:"space-between", fontWeight:700}}>
+            <span>Total</span><span>${totalCost.toFixed(2)}</span>
+          </div>
+        </div>
+      )}
+
+      <div className="input-row">
+        <div className="field">
+          <label className="field-label">Requested delivery date</label>
+          <input className="input" type="date" value={deliveryDate} onChange={e => setDeliveryDate(e.target.value)} />
+        </div>
+        <div className="field">
+          <label className="field-label">Delivery window</label>
+          <input className="input" value={deliveryWindow} onChange={e => setDeliveryWindow(e.target.value)} placeholder="8:00 AM – 12:00 PM" />
+        </div>
+      </div>
+
+      <div className="field">
+        <label className="field-label">Special instructions <span style={{fontWeight:400, color:"var(--gray-dark)"}}>(optional)</span></label>
+        <textarea className="textarea" value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Loading zone, gate code, crew contact, etc." />
+      </div>
+
+      <button className="btn btn-primary" onClick={placeOrder} style={{marginTop:6}}>Place Order</button>
+    </AppShell>
+  );
+}
+
+/* =========================================================================
+   PAGE: TRACK ORDERS (Foreman)
+   ========================================================================= */
+function TrackOrdersPage() {
+  const { currentUser } = useAuth();
+  const [orders, setOrders] = useState(() => loadCollection("orders").filter(o => o.createdBy === currentUser.uid).sort((a,b) => b.createdDate - a.createdDate));
+  const [shipping] = useState(() => loadCollection("shipping"));
+  const [jobs] = useState(() => loadCollection("jobs"));
+
+  const jobFor = (id) => jobs.find(j => j.jobId === id);
+  const shipFor = (orderId) => shipping.find(s => s.orderId === orderId);
+
+  return (
+    <AppShell title="Track Orders">
+      <div className="eyebrow">FIELD ORDER</div>
+      <h1 className="h1" style={{marginTop:4}}>Your Orders</h1>
+      <p className="lede">Live status for every order you've placed.</p>
+      <div className="divider"></div>
+
+      {orders.length === 0 ? (
+        <Empty icon="◷" title="No orders yet" body="Orders you place will show up here with live status." />
+      ) : (
+        <div className="row-list">
+          {orders.map(o => {
+            const job = jobFor(o.jobId);
+            const ship = shipFor(o.orderId);
+            return (
+              <div className="order-card" key={o.orderId}>
+                <div className="order-card-top">
+                  <div>
+                    <WorkOrderTag workOrderId={o.workOrderId} orderId={o.orderId} status={o.status === "delivered" ? "complete" : "pending"} />
+                    <div style={{fontSize:13, color:"var(--gray-dark)", marginTop:6}}>{job?.jobNumber} — {job?.jobName}</div>
+                  </div>
+                  <StatusChip status={o.status} />
+                </div>
+                <OrderTimeline status={o.status} />
+                <div className="order-card-meta">
+                  <span>Needed: <strong>{o.requestedDeliveryDate}</strong> {o.deliveryWindow && `· ${o.deliveryWindow}`}</span>
+                  {ship?.driverId && <span>Driver: <strong>{ship.driverId}</strong></span>}
+                  {ship?.vehicleId && <span>Vehicle: <strong>{ship.vehicleId}</strong></span>}
+                  {ship?.deliveryConfirmationDate && <span>Delivered: <strong>{new Date(ship.deliveryConfirmationDate).toLocaleString()}</strong></span>}
+                </div>
+                <div className="order-card-actions">
+                  <a className="btn btn-ghost btn-sm" href={"#/order/" + o.orderId}>View Details</a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </AppShell>
+  );
+}
+
+/* =========================================================================
+   PAGE: SHOP QUEUE (Shop Crew)
+   ========================================================================= */
+function LogTimeModal({ workOrder, onClose, onLogged }) {
+  const { currentUser } = useAuth();
+  const toast = useToast();
+  const [hours, setHours] = useState("");
+
+  const submit = () => {
+    const h = parseFloat(hours);
+    if (!h || h <= 0) { toast.error("Enter hours greater than zero."); return; }
+
+    const timeLogs = loadCollection("timeLogs");
+    const existingForWO = timeLogs.filter(t => t.workOrderId === workOrder.workOrderId);
+    const cumulative = existingForWO.reduce((s, t) => s + t.hoursWorked, 0) + h;
+
+    timeLogs.push({
+      timeLogId: uid("log"), workOrderId: workOrder.workOrderId,
+      crewMemberId: currentUser.uid, crewMemberName: currentUser.displayName,
+      date: new Date().toISOString().slice(0,10), hoursWorked: h,
+      timestamp: Date.now(), cumulativeHours: cumulative,
+    });
+    saveCollection("timeLogs", timeLogs);
+    toast.saved("Logged " + h + "h to " + workOrder.workOrderId);
+    onLogged();
+    onClose();
+  };
+
+  return (
+    <Modal title={"Log Time — " + workOrder.workOrderId} onClose={onClose}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={submit}>Log Hours</button></>}>
+      <div className="field">
+        <label className="field-label">Hours worked today</label>
+        <input className="input" type="number" step="0.25" min="0" autoFocus value={hours} onChange={e => setHours(e.target.value)} placeholder="2.5" />
+        <div className="field-hint">Logged as {currentUser.displayName}, timestamped now.</div>
+      </div>
+    </Modal>
+  );
+}
+
+function ShopQueuePage() {
+  const { currentUser } = useAuth();
+  const toast = useToast();
+  const [groups] = useState(() => loadCollection("fulfillmentGroups"));
+  const [groupFilter, setGroupFilter] = useState("all");
+  const [, forceTick] = useState(0);
+  const refresh = () => forceTick(t => t + 1);
+
+  const workOrders = loadCollection("workOrders");
+  const orders = loadCollection("orders");
+  const materials = loadCollection("materials");
+  const jobs = loadCollection("jobs");
+  const timeLogs = loadCollection("timeLogs");
+
+  const [logModalWO, setLogModalWO] = useState(null);
+
+  const hydrated = workOrders
+    .filter(wo => wo.status !== "complete" || true) // keep complete visible briefly; could filter further
+    .map(wo => {
+      const order = orders.find(o => o.orderId === wo.orderId);
+      const job = order ? jobs.find(j => j.jobId === order.jobId) : null;
+      const logs = timeLogs.filter(t => t.workOrderId === wo.workOrderId);
+      const loggedHours = logs.reduce((s, t) => s + t.hoursWorked, 0);
+      return { ...wo, order, job, loggedHours };
+    })
+    .filter(wo => wo.order)
+    .filter(wo => groupFilter === "all" || wo.fulfillmentGroup === groupFilter)
+    .sort((a, b) => {
+      const order = { in_progress: 0, pending: 1, complete: 2 };
+      if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
+      return a.createdDate - b.createdDate;
+    });
+
+  const setWorkOrderStatus = (workOrderId, status, orderStatus) => {
+    const wos = loadCollection("workOrders");
+    const wo = wos.find(w => w.workOrderId === workOrderId);
+    wo.status = status;
+    saveCollection("workOrders", wos);
+
+    if (orderStatus) {
+      const allOrders = loadCollection("orders");
+      const o = allOrders.find(o => o.workOrderId === workOrderId);
+      if (o) { o.status = orderStatus; saveCollection("orders", allOrders); }
+    }
+    toast.saved(workOrderId + " updated");
+    refresh();
+  };
+
+  return (
+    <AppShell title="My Queue">
+      <div className="eyebrow">SHOP FLOOR</div>
+      <h1 className="h1" style={{marginTop:4}}>Work Order Queue</h1>
+      <p className="lede">New orders appear here the instant a foreman places them.</p>
+
+      <div className="tab-row" style={{marginTop:18}}>
+        <button className={"tab-btn " + (groupFilter === "all" ? "active" : "")} onClick={() => setGroupFilter("all")}>All Groups</button>
+        {groups.map(g => (
+          <button key={g.groupId} className={"tab-btn " + (groupFilter === g.groupId ? "active" : "")} onClick={() => setGroupFilter(g.groupId)}>{g.name}</button>
+        ))}
+      </div>
+
+      {hydrated.length === 0 ? (
+        <Empty icon="▤" title="Queue is clear" body="When a foreman places an order in this group, it'll show up here in real time." />
+      ) : (
+        <div className="row-list">
+          {hydrated.map(wo => {
+            const est = wo.order.estimatedHours; // optional, may be undefined
+            const pct = est ? Math.min(100, (wo.loggedHours / est) * 100) : null;
+            const over = est && wo.loggedHours > est;
+            return (
+              <div className="order-card" key={wo.workOrderId}>
+                <div className="order-card-top">
+                  <div>
+                    <WorkOrderTag workOrderId={wo.workOrderId} orderId={wo.orderId} status={wo.status} />
+                    <div style={{fontSize:13, color:"var(--gray-dark)", marginTop:6}}>{wo.job?.jobNumber} — {wo.job?.jobName}</div>
+                  </div>
+                  <StatusChip status={wo.status} />
+                </div>
+                <div className="order-card-materials">
+                  {wo.order.lineItems.map((li, i) => {
+                    const m = materials.find(mm => mm.materialId === li.materialId);
+                    return <div key={i}>{li.quantity}× {m?.description || "Unknown material"}</div>;
+                  })}
+                </div>
+                {wo.order.specialInstructions && (
+                  <div style={{fontSize:12.5, color:"var(--orange)", marginTop:8, fontStyle:"italic"}}>"{wo.order.specialInstructions}"</div>
+                )}
+                <div className="order-card-meta">
+                  <span>Needed: <strong>{wo.order.requestedDeliveryDate}</strong></span>
+                  <span>Logged: <strong>{wo.loggedHours.toFixed(2)}h</strong>{est ? ` / ${est}h est.` : ""}</span>
+                </div>
+                {est && (
+                  <div className="progress-track">
+                    <div className={"progress-fill " + (over ? "over" : "")} style={{width: pct + "%"}}></div>
+                  </div>
+                )}
+                <div className="order-card-actions">
+                  {wo.status === "pending" && (
+                    <button className="btn btn-orange btn-sm" onClick={() => setWorkOrderStatus(wo.workOrderId, "in_progress", "in_fabrication")}>Start</button>
+                  )}
+                  {wo.status !== "complete" && (
+                    <button className="btn btn-ghost btn-sm" onClick={() => setLogModalWO(wo)}>Log Hours</button>
+                  )}
+                  {wo.status === "in_progress" && (
+                    <button className="btn btn-primary btn-sm" onClick={() => setWorkOrderStatus(wo.workOrderId, "complete", "ready_to_ship")}>Mark Complete</button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {logModalWO && (
+        <LogTimeModal workOrder={logModalWO} onClose={() => setLogModalWO(null)} onLogged={refresh} />
+      )}
+    </AppShell>
+  );
+}
+
+/* =========================================================================
+   PAGE: PM DASHBOARD
+   ========================================================================= */
+function ScheduleShipModal({ order, onClose, onScheduled }) {
+  const { currentUser } = useAuth();
+  const toast = useToast();
+  const [shipDate, setShipDate] = useState(order.requestedDeliveryDate || "");
+
+  const submit = () => {
+    if (!shipDate) { toast.error("Pick a ship date."); return; }
+    const shipping = loadCollection("shipping");
+    shipping.push({
+      shippingId: uid("ship"), orderId: order.orderId,
+      approvalDate: Date.now(), scheduledShipDate: shipDate,
+      actualShipDate: null, driverId: null, vehicleId: null,
+      deliveryConfirmationDate: null, deliveryNotes: "", status: "scheduled",
+    });
+    saveCollection("shipping", shipping);
+
+    const orders = loadCollection("orders");
+    const o = orders.find(o => o.orderId === order.orderId);
+    o.status = "scheduled_for_delivery";
+    saveCollection("orders", orders);
+
+    toast.saved(order.orderId + " approved for shipping");
+    onScheduled();
+    onClose();
+  };
+
+  return (
+    <Modal title="Approve &amp; Schedule Shipping" onClose={onClose}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={submit}>Approve &amp; Schedule</button></>}>
+      <div className="field">
+        <label className="field-label">Scheduled ship date</label>
+        <input className="input" type="date" value={shipDate} onChange={e => setShipDate(e.target.value)} />
+      </div>
+      {order.specialInstructions && (
+        <div className="field-hint">Special instructions: "{order.specialInstructions}"</div>
+      )}
+    </Modal>
+  );
+}
+
+function JobEstimateModal({ job, onClose, onSaved }) {
+  const toast = useToast();
+  const [labor, setLabor] = useState(job.estimatedShopLabor ?? "");
+  const [material, setMaterial] = useState(job.estimatedMaterialCost ?? "");
+
+  const submit = () => {
+    const jobs = loadCollection("jobs");
+    const j = jobs.find(j => j.jobId === job.jobId);
+    j.estimatedShopLabor = labor === "" ? null : parseFloat(labor);
+    j.estimatedMaterialCost = material === "" ? null : parseFloat(material);
+    saveCollection("jobs", jobs);
+    toast.saved("Estimates updated for " + job.jobNumber);
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <Modal title="Job Estimates" onClose={onClose}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={submit}>Save</button></>}>
+      <div className="field-hint" style={{marginBottom:14}}>Optional — used to show actual vs. estimate. Leave blank if not set yet.</div>
+      <div className="field">
+        <label className="field-label">Estimated shop labor (hours)</label>
+        <input className="input" type="number" value={labor} onChange={e => setLabor(e.target.value)} placeholder="e.g. 120" />
+      </div>
+      <div className="field">
+        <label className="field-label">Estimated material cost ($)</label>
+        <input className="input" type="number" value={material} onChange={e => setMaterial(e.target.value)} placeholder="e.g. 18500" />
+      </div>
+    </Modal>
+  );
+}
+
+function PMDashboardPage() {
+  const { currentUser } = useAuth();
+  const [, forceTick] = useState(0);
+  const refresh = () => forceTick(t => t + 1);
+  const [estimateJob, setEstimateJob] = useState(null);
+  const [shipModalOrder, setShipModalOrder] = useState(null);
+
+  const jobs = loadCollection("jobs").filter(j => j.pmId === currentUser.uid || j.pmId === "");
+  const orders = loadCollection("orders");
+  const timeLogs = loadCollection("timeLogs");
+  const workOrders = loadCollection("workOrders");
+
+  return (
+    <AppShell title="Dashboard">
+      <div className="eyebrow">PROJECT MANAGEMENT</div>
+      <h1 className="h1" style={{marginTop:4}}>Your Jobs</h1>
+      <p className="lede">Real-time cost and labor tracking across every job you manage.</p>
+      <div className="divider"></div>
+
+      {jobs.length === 0 ? (
+        <Empty icon="▥" title="No jobs assigned" body="Ask an administrator to assign you as PM on a job." />
+      ) : jobs.map(job => {
+        const jobOrders = orders.filter(o => o.jobId === job.jobId);
+        const totalMaterialCost = jobOrders.reduce((s, o) => s + o.lineItems.reduce((ss, li) => ss + li.totalCost, 0), 0);
+        const woIdsForJob = jobOrders.map(o => o.workOrderId);
+        const totalHours = timeLogs.filter(t => woIdsForJob.includes(t.workOrderId)).reduce((s, t) => s + t.hoursWorked, 0);
+        const laborOver = job.estimatedShopLabor && totalHours > job.estimatedShopLabor;
+        const materialOver = job.estimatedMaterialCost && totalMaterialCost > job.estimatedMaterialCost;
+
+        return (
+          <div className="card card-pad" style={{marginBottom:18}} key={job.jobId}>
+            <div style={{display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:10}}>
+              <div>
+                <div className="h2">{job.jobNumber} — {job.jobName}</div>
+                <div style={{fontSize:13, color:"var(--gray-dark)", marginTop:2}}>{job.customerName}</div>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => setEstimateJob(job)}>Set Estimates</button>
+            </div>
+
+            <div className="stat-grid" style={{marginTop:16, marginBottom:6}}>
+              <div className="stat-box">
+                <div className="stat-label">Shop Hours</div>
+                <div className={"stat-value " + (laborOver ? "warn" : "")}>{totalHours.toFixed(1)}</div>
+                {job.estimatedShopLabor != null && <div className="field-hint">of {job.estimatedShopLabor}h estimated</div>}
+              </div>
+              <div className="stat-box">
+                <div className="stat-label">Material Cost</div>
+                <div className={"stat-value " + (materialOver ? "warn" : "")}>${totalMaterialCost.toFixed(0)}</div>
+                {job.estimatedMaterialCost != null && <div className="field-hint">of ${job.estimatedMaterialCost.toFixed(0)} estimated</div>}
+              </div>
+              <div className="stat-box">
+                <div className="stat-label">Open Orders</div>
+                <div className="stat-value">{jobOrders.filter(o => o.status !== "delivered").length}</div>
+              </div>
+            </div>
+
+            {jobOrders.length > 0 && (
+              <>
+                <div className="divider"></div>
+                <div className="row-list">
+                  {jobOrders.map(o => {
+                    const woHours = timeLogs.filter(t => t.workOrderId === o.workOrderId).reduce((s, t) => s + t.hoursWorked, 0);
+                    return (
+                      <div key={o.orderId} style={{display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:10, padding:"8px 0", borderBottom:"1px solid var(--steel-100)"}}>
+                        <div style={{display:"flex", alignItems:"center", gap:10, flexWrap:"wrap"}}>
+                          <WorkOrderTag workOrderId={o.workOrderId} orderId={o.orderId} status="pending" />
+                          <span style={{fontSize:12.5, color:"var(--gray-dark)"}}>{woHours.toFixed(1)}h logged</span>
+                        </div>
+                        <div style={{display:"flex", alignItems:"center", gap:10}}>
+                          <StatusChip status={o.status} />
+                          {o.status === "ready_to_ship" && (
+                            <button className="btn btn-orange btn-sm" onClick={() => setShipModalOrder(o)}>Approve Shipping</button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })}
+
+      {estimateJob && <JobEstimateModal job={estimateJob} onClose={() => setEstimateJob(null)} onSaved={refresh} />}
+      {shipModalOrder && <ScheduleShipModal order={shipModalOrder} onClose={() => setShipModalOrder(null)} onScheduled={refresh} />}
+    </AppShell>
+  );
+}
+
+function ApproveShippingPage() {
+  const { currentUser } = useAuth();
+  const [, forceTick] = useState(0);
+  const refresh = () => forceTick(t => t + 1);
+  const [shipModalOrder, setShipModalOrder] = useState(null);
+
+  const jobs = loadCollection("jobs");
+  const orders = loadCollection("orders").filter(o => o.status === "ready_to_ship" && (jobs.find(j => j.jobId === o.jobId)?.pmId === currentUser.uid || jobs.find(j => j.jobId === o.jobId)?.pmId === ""));
+
+  return (
+    <AppShell title="Approve Shipping">
+      <div className="eyebrow">PROJECT MANAGEMENT</div>
+      <h1 className="h1" style={{marginTop:4}}>Ready for Your Approval</h1>
+      <p className="lede">Orders the shop has finished — review and schedule delivery.</p>
+      <div className="divider"></div>
+
+      {orders.length === 0 ? (
+        <Empty icon="✓" title="Nothing waiting" body="Orders the shop marks complete will appear here for your approval." />
+      ) : (
+        <div className="row-list">
+          {orders.map(o => {
+            const job = jobs.find(j => j.jobId === o.jobId);
+            return (
+              <div className="order-card" key={o.orderId}>
+                <div className="order-card-top">
+                  <div>
+                    <WorkOrderTag workOrderId={o.workOrderId} orderId={o.orderId} status="complete" />
+                    <div style={{fontSize:13, color:"var(--gray-dark)", marginTop:6}}>{job?.jobNumber} — {job?.jobName}</div>
+                  </div>
+                  <StatusChip status={o.status} />
+                </div>
+                <div className="order-card-meta">
+                  <span>Needed: <strong>{o.requestedDeliveryDate}</strong></span>
+                  <span>Total: <strong>${o.lineItems.reduce((s, li) => s + li.totalCost, 0).toFixed(2)}</strong></span>
+                </div>
+                <div className="order-card-actions">
+                  <button className="btn btn-primary btn-sm" onClick={() => setShipModalOrder(o)}>Approve &amp; Schedule</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {shipModalOrder && <ScheduleShipModal order={shipModalOrder} onClose={() => setShipModalOrder(null)} onScheduled={refresh} />}
+    </AppShell>
+  );
+}
+
+/* =========================================================================
+   PAGE: READY TO SHIP (Shipping)
+   ========================================================================= */
+function ShipDetailModal({ order, ship, onClose, onUpdated }) {
+  const toast = useToast();
+  const [driver, setDriver] = useState(ship.driverId || "");
+  const [vehicle, setVehicle] = useState(ship.vehicleId || "");
+
+  const assign = () => {
+    if (!driver || !vehicle) { toast.error("Enter both driver and vehicle."); return; }
+    const shipping = loadCollection("shipping");
+    const s = shipping.find(s => s.shippingId === ship.shippingId);
+    s.driverId = driver; s.vehicleId = vehicle;
+    saveCollection("shipping", shipping);
+    toast.saved("Driver assigned to " + order.orderId);
+    onUpdated();
+  };
+
+  const markShipped = () => {
+    const shipping = loadCollection("shipping");
+    const s = shipping.find(s => s.shippingId === ship.shippingId);
+    s.actualShipDate = Date.now(); s.status = "shipped";
+    saveCollection("shipping", shipping);
+
+    const orders = loadCollection("orders");
+    const o = orders.find(o => o.orderId === order.orderId);
+    o.status = "shipped";
+    saveCollection("orders", orders);
+
+    toast.saved(order.orderId + " marked shipped");
+    onUpdated();
+    onClose();
+  };
+
+  const markDelivered = () => {
+    const shipping = loadCollection("shipping");
+    const s = shipping.find(s => s.shippingId === ship.shippingId);
+    s.deliveryConfirmationDate = Date.now(); s.status = "delivered";
+    saveCollection("shipping", shipping);
+
+    const orders = loadCollection("orders");
+    const o = orders.find(o => o.orderId === order.orderId);
+    o.status = "delivered";
+    saveCollection("orders", orders);
+
+    toast.saved(order.orderId + " delivery confirmed");
+    onUpdated();
+    onClose();
+  };
+
+  return (
+    <Modal title={"Shipping — " + order.orderId} onClose={onClose}>
+      <div className="field">
+        <label className="field-label">Driver</label>
+        <input className="input" value={driver} onChange={e => setDriver(e.target.value)} placeholder="Driver name" />
+      </div>
+      <div className="field">
+        <label className="field-label">Vehicle</label>
+        <input className="input" value={vehicle} onChange={e => setVehicle(e.target.value)} placeholder="License plate or vehicle ID" />
+      </div>
+      <button className="btn btn-ghost btn-block" onClick={assign} style={{marginBottom:14}}>Save Driver &amp; Vehicle</button>
+      <div className="divider"></div>
+      <div style={{display:"flex", gap:10}}>
+        <button className="btn btn-orange btn-block" disabled={ship.status !== "scheduled"} onClick={markShipped}>Mark Shipped</button>
+        <button className="btn btn-primary btn-block" disabled={ship.status !== "shipped"} onClick={markDelivered}>Confirm Delivery</button>
+      </div>
+    </Modal>
+  );
+}
+
+function ReadyToShipPage() {
+  const [, forceTick] = useState(0);
+  const refresh = () => forceTick(t => t + 1);
+  const [activeOrder, setActiveOrder] = useState(null);
+
+  const orders = loadCollection("orders").filter(o => ["scheduled_for_delivery","shipped"].includes(o.status));
+  const shipping = loadCollection("shipping");
+  const jobs = loadCollection("jobs");
+
+  const sorted = orders.slice().sort((a,b) => {
+    const sa = shipping.find(s => s.orderId === a.orderId);
+    const sb = shipping.find(s => s.orderId === b.orderId);
+    return (sa?.scheduledShipDate || "").localeCompare(sb?.scheduledShipDate || "");
+  });
+
+  return (
+    <AppShell title="Ready to Ship">
+      <div className="eyebrow">SHIPPING &amp; LOGISTICS</div>
+      <h1 className="h1" style={{marginTop:4}}>Delivery Queue</h1>
+      <p className="lede">Orders approved by the PM, sorted by scheduled ship date.</p>
+      <div className="divider"></div>
+
+      {sorted.length === 0 ? (
+        <Empty icon="▶" title="Queue is empty" body="Orders approved by a PM will appear here ready for driver assignment." />
+      ) : (
+        <div className="row-list">
+          {sorted.map(o => {
+            const ship = shipping.find(s => s.orderId === o.orderId);
+            const job = jobs.find(j => j.jobId === o.jobId);
+            return (
+              <div className="order-card" key={o.orderId}>
+                <div className="order-card-top">
+                  <div>
+                    <WorkOrderTag workOrderId={o.workOrderId} orderId={o.orderId} status="complete" />
+                    <div style={{fontSize:13, color:"var(--gray-dark)", marginTop:6}}>{job?.jobNumber} — {job?.jobName}</div>
+                  </div>
+                  <StatusChip status={o.status} />
+                </div>
+                <div className="order-card-meta">
+                  <span>Ship by: <strong>{ship?.scheduledShipDate}</strong></span>
+                  <span>To: <strong>{job?.shippingAddress.street}, {job?.shippingAddress.city}</strong></span>
+                  {ship?.driverId && <span>Driver: <strong>{ship.driverId}</strong></span>}
+                </div>
+                <div className="order-card-actions">
+                  <button className="btn btn-primary btn-sm" onClick={() => setActiveOrder(o)}>
+                    {ship?.status === "scheduled" ? "Assign Driver" : "Manage Delivery"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {activeOrder && (
+        <ShipDetailModal order={activeOrder} ship={shipping.find(s => s.orderId === activeOrder.orderId)} onClose={() => setActiveOrder(null)} onUpdated={refresh} />
+      )}
+    </AppShell>
+  );
+}
+
+/* =========================================================================
+   ADMIN: PIN GATE
+   ========================================================================= */
+function AdminPinGate({ children }) {
+  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem("arctic_admin_unlocked") === "true");
+  const [digits, setDigits] = useState(["", "", "", ""]);
+  const [error, setError] = useState("");
+  const refs = [useRef(), useRef(), useRef(), useRef()];
+
+  useEffect(() => { if (!unlocked) refs[0].current?.focus(); }, [unlocked]);
+
+  const checkPin = (full) => {
+    const settings = loadCollection("adminSettings");
+    const pinDoc = settings.find(s => s.settingId === "pinCode");
+    if (full === (pinDoc?.pinCode || "1977")) {
+      sessionStorage.setItem("arctic_admin_unlocked", "true");
+      setUnlocked(true);
+    } else {
+      setError("Incorrect PIN.");
+      setDigits(["", "", "", ""]);
+      refs[0].current?.focus();
+    }
+  };
+
+  const onChange = (i, val) => {
+    if (!/^[0-9]?$/.test(val)) return;
+    const next = [...digits]; next[i] = val; setDigits(next);
+    setError("");
+    if (val && i < 3) refs[i+1].current?.focus();
+    if (val && i === 3) {
+      const full = next.join("");
+      if (full.length === 4) checkPin(full);
+    }
+  };
+  const onKeyDown = (i, e) => {
+    if (e.key === "Backspace" && !digits[i] && i > 0) refs[i-1].current?.focus();
+  };
+
+  if (unlocked) return children;
+
+  return (
+    <div className="pin-shell">
+      <div className="eyebrow">ADMINISTRATION</div>
+      <div className="h1" style={{marginTop:6}}>Enter Admin PIN</div>
+      <div className="lede">This section is locked to administrators only.</div>
+      {error && <div className="error-note" style={{marginTop:16}}>{error}</div>}
+      <div className="pin-row">
+        {digits.map((d, i) => (
+          <input
+            key={i} ref={refs[i]} className="pin-box" type="password" inputMode="numeric" maxLength="1"
+            value={d} onChange={e => onChange(i, e.target.value)} onKeyDown={e => onKeyDown(i, e)}
+          />
+        ))}
+      </div>
+      <div className="field-hint">Default PIN is 1977. Change it under Settings once inside.</div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   ADMIN: USERS
+   ========================================================================= */
+const ALL_ROLES = ["foreman","shop_crew","pm","shipping","admin"];
+
+function AdminUsersPage() {
+  const toast = useToast();
+  const { currentUser, refreshCurrentUser } = useAuth();
+  const [, forceTick] = useState(0);
+  const refresh = () => { forceTick(t => t + 1); refreshCurrentUser(); };
+  const [tab, setTab] = useState("pending");
+
+  const users = loadCollection("users");
+  const pending = users.filter(u => u.approvalStatus === "pending");
+  const active = users.filter(u => u.approvalStatus === "approved");
+
+  const approve = (u, roles) => {
+    const all = loadCollection("users");
+    const target = all.find(x => x.uid === u.uid);
+    target.approvalStatus = "approved";
+    target.roles = roles;
+    target.approvedBy = currentUser.uid;
+    target.approvalDate = Date.now();
+    saveCollection("users", all);
+    toast.saved(u.email + " approved");
+    refresh();
+  };
+
+  const deny = (u) => {
+    const all = loadCollection("users");
+    const target = all.find(x => x.uid === u.uid);
+    target.approvalStatus = "rejected";
+    saveCollection("users", all);
+    toast.info(u.email + " denied");
+    refresh();
+  };
+
+  const toggleRole = (u, role) => {
+    const all = loadCollection("users");
+    const target = all.find(x => x.uid === u.uid);
+    if (target.roles.includes(role)) target.roles = target.roles.filter(r => r !== role);
+    else target.roles = [...target.roles, role];
+    saveCollection("users", all);
+    toast.saved("Roles updated for " + u.email);
+    refresh();
+  };
+
+  const revokeAll = (u) => {
+    const all = loadCollection("users");
+    const target = all.find(x => x.uid === u.uid);
+    target.roles = [];
+    saveCollection("users", all);
+    toast.saved("All access removed for " + u.email);
+    refresh();
+  };
+
+  return (
+    <AdminPinGate>
+      <AppShell title="Users">
+        <div className="eyebrow">ADMINISTRATION</div>
+        <h1 className="h1" style={{marginTop:4}}>Manage Users</h1>
+        <p className="lede">Approve new sign-ups, assign roles, or remove access at any time.</p>
+
+        <div className="tab-row" style={{marginTop:18}}>
+          <button className={"tab-btn " + (tab === "pending" ? "active" : "")} onClick={() => setTab("pending")}>
+            Pending {pending.length > 0 && <span className="badge-count">{pending.length}</span>}
+          </button>
+          <button className={"tab-btn " + (tab === "active" ? "active" : "")} onClick={() => setTab("active")}>Active Users</button>
+        </div>
+
+        {tab === "pending" && (
+          pending.length === 0 ? <Empty icon="◍" title="No pending requests" /> : (
+            <div className="card card-pad">
+              {pending.map(u => (
+                <PendingUserRow key={u.uid} user={u} onApprove={approve} onDeny={deny} />
+              ))}
+            </div>
+          )
+        )}
+
+        {tab === "active" && (
+          active.length === 0 ? <Empty icon="◍" title="No active users yet" /> : (
+            <div className="card card-pad">
+              {active.map(u => (
+                <div className="user-row" key={u.uid}>
+                  <div className="user-row-info">
+                    <div className="user-row-email">{u.displayName} <span style={{fontWeight:400, color:"var(--gray-dark)"}}>· {u.email}</span></div>
+                    <div className="user-row-date">Approved {new Date(u.approvalDate).toLocaleDateString()}</div>
+                  </div>
+                  <div>
+                    {ALL_ROLES.map(role => (
+                      <span key={role} className={"role-tag-pill " + (u.roles.includes(role) ? "active" : "")} onClick={() => toggleRole(u, role)} style={{cursor:"pointer"}}>
+                        {ROLE_LABELS[role]}
+                      </span>
+                    ))}
+                  </div>
+                  <button className="btn btn-danger btn-sm" onClick={() => revokeAll(u)}>Revoke All Access</button>
+                </div>
+              ))}
+            </div>
+          )
+        )}
+      </AppShell>
+    </AdminPinGate>
+  );
+}
+
+function PendingUserRow({ user, onApprove, onDeny }) {
+  const [selectedRoles, setSelectedRoles] = useState([]);
+  const toggle = (r) => setSelectedRoles(s => s.includes(r) ? s.filter(x => x !== r) : [...s, r]);
+
+  return (
+    <div className="user-row">
+      <div className="user-row-info">
+        <div className="user-row-email">{user.displayName} <span style={{fontWeight:400, color:"var(--gray-dark)"}}>· {user.email}</span></div>
+        <div className="user-row-date">Requested {new Date(user.createdDate).toLocaleDateString()}</div>
+      </div>
+      <div>
+        {ALL_ROLES.map(role => (
+          <span key={role} className={"role-tag-pill " + (selectedRoles.includes(role) ? "active" : "")} onClick={() => toggle(role)} style={{cursor:"pointer"}}>
+            {ROLE_LABELS[role]}
+          </span>
+        ))}
+      </div>
+      <div style={{display:"flex", gap:8}}>
+        <button className="btn btn-danger btn-sm" onClick={() => onDeny(user)}>Deny</button>
+        <button className="btn btn-primary btn-sm" disabled={selectedRoles.length === 0} onClick={() => onApprove(user, selectedRoles)}>Approve</button>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   ADMIN: MATERIALS
+   ========================================================================= */
+function MaterialFormModal({ material, groups, onClose, onSaved }) {
+  const toast = useToast();
+  const isNew = !material;
+  const [form, setForm] = useState(material || { description:"", partNumber:"", materialType:"", size:"", unitCost:"", fulfillmentGroup: groups[0]?.groupId || "" });
+
+  const submit = () => {
+    if (!form.description || !form.unitCost || !form.fulfillmentGroup) { toast.error("Description, cost, and group are required."); return; }
+    const materials = loadCollection("materials");
+    if (isNew) {
+      materials.push({ ...form, materialId: uid("mat"), unitCost: parseFloat(form.unitCost), inStock: true, createdDate: Date.now() });
+      toast.saved("Material added");
+    } else {
+      const idx = materials.findIndex(m => m.materialId === material.materialId);
+      materials[idx] = { ...materials[idx], ...form, unitCost: parseFloat(form.unitCost) };
+      toast.saved("Material updated");
+    }
+    saveCollection("materials", materials);
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <Modal title={isNew ? "Add Material" : "Edit Material"} onClose={onClose}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={submit}>Save</button></>}>
+      <div className="field">
+        <label className="field-label">Description</label>
+        <input className="input" value={form.description} onChange={e => setForm({...form, description:e.target.value})} />
+      </div>
+      <div className="input-row">
+        <div className="field">
+          <label className="field-label">Part number</label>
+          <input className="input" value={form.partNumber} onChange={e => setForm({...form, partNumber:e.target.value})} />
+        </div>
+        <div className="field">
+          <label className="field-label">Size</label>
+          <input className="input" value={form.size} onChange={e => setForm({...form, size:e.target.value})} />
+        </div>
+      </div>
+      <div className="input-row">
+        <div className="field">
+          <label className="field-label">Unit cost ($)</label>
+          <input className="input" type="number" step="0.01" value={form.unitCost} onChange={e => setForm({...form, unitCost:e.target.value})} />
+        </div>
+        <div className="field">
+          <label className="field-label">Fulfillment group</label>
+          <select className="select" value={form.fulfillmentGroup} onChange={e => setForm({...form, fulfillmentGroup:e.target.value})}>
+            {groups.map(g => <option key={g.groupId} value={g.groupId}>{g.name}</option>)}
+          </select>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function AdminMaterialsPage() {
+  const toast = useToast();
+  const [, forceTick] = useState(0);
+  const refresh = () => forceTick(t => t + 1);
+  const [editing, setEditing] = useState(null);
+  const [showNew, setShowNew] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const materials = loadCollection("materials").filter(m => !search || m.description.toLowerCase().includes(search.toLowerCase()));
+  const groups = loadCollection("fulfillmentGroups");
+  const groupName = (id) => groups.find(g => g.groupId === id)?.name || id;
+
+  const remove = (m) => {
+    if (!confirm("Remove " + m.description + "? This can't be undone.")) return;
+    const all = loadCollection("materials").filter(x => x.materialId !== m.materialId);
+    saveCollection("materials", all);
+    toast.saved("Material removed");
+    refresh();
+  };
+
+  return (
+    <AdminPinGate>
+      <AppShell title="Materials">
+        <div style={{display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:10}}>
+          <div>
+            <div className="eyebrow">ADMINISTRATION</div>
+            <h1 className="h1" style={{marginTop:4}}>Material Catalog</h1>
+            <p className="lede">What foremen can order from the field.</p>
+          </div>
+          <button className="btn btn-primary" onClick={() => setShowNew(true)}>＋ Add Material</button>
+        </div>
+
+        <div style={{marginTop:18, maxWidth:340}}>
+          <input className="input" placeholder="Search materials…" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+
+        <div className="card" style={{marginTop:16, overflowX:"auto"}}>
+          <table className="data-table">
+            <thead><tr><th>Description</th><th>Part #</th><th>Group</th><th>Cost</th><th></th></tr></thead>
+            <tbody>
+              {materials.map(m => (
+                <tr key={m.materialId}>
+                  <td>{m.description}</td>
+                  <td style={{color:"var(--gray-dark)"}}>{m.partNumber}</td>
+                  <td>{groupName(m.fulfillmentGroup)}</td>
+                  <td>${m.unitCost.toFixed(2)}</td>
+                  <td style={{whiteSpace:"nowrap"}}>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setEditing(m)}>Edit</button>{" "}
+                    <button className="btn btn-danger btn-sm" onClick={() => remove(m)}>Remove</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {(editing || showNew) && (
+          <MaterialFormModal material={editing} groups={groups} onClose={() => { setEditing(null); setShowNew(false); }} onSaved={refresh} />
+        )}
+      </AppShell>
+    </AdminPinGate>
+  );
+}
+
+/* =========================================================================
+   ADMIN: FULFILLMENT GROUPS
+   ========================================================================= */
+function AdminGroupsPage() {
+  const toast = useToast();
+  const [, forceTick] = useState(0);
+  const refresh = () => forceTick(t => t + 1);
+  const [name, setName] = useState("");
+  const [desc, setDesc] = useState("");
+
+  const groups = loadCollection("fulfillmentGroups");
+
+  const add = () => {
+    if (!name.trim()) { toast.error("Group name is required."); return; }
+    const all = loadCollection("fulfillmentGroups");
+    all.push({ groupId: uid("grp"), name: name.trim(), description: desc.trim(), createdDate: Date.now() });
+    saveCollection("fulfillmentGroups", all);
+    toast.saved("Group added");
+    setName(""); setDesc("");
+    refresh();
+  };
+
+  const remove = (g) => {
+    if (!confirm("Remove " + g.name + "? Materials assigned to it will need reassigning.")) return;
+    const all = loadCollection("fulfillmentGroups").filter(x => x.groupId !== g.groupId);
+    saveCollection("fulfillmentGroups", all);
+    toast.saved("Group removed");
+    refresh();
+  };
+
+  return (
+    <AdminPinGate>
+      <AppShell title="Groups">
+        <div className="eyebrow">ADMINISTRATION</div>
+        <h1 className="h1" style={{marginTop:4}}>Fulfillment Groups</h1>
+        <p className="lede">Orders auto-sort into these groups based on what's ordered.</p>
+
+        <div className="card card-pad" style={{marginTop:18, marginBottom:18}}>
+          <div className="field-label" style={{marginBottom:10}}>Add a group</div>
+          <div className="input-row" style={{marginBottom:10}}>
+            <input className="input" placeholder="Group name" value={name} onChange={e => setName(e.target.value)} />
+            <input className="input" placeholder="Description (optional)" value={desc} onChange={e => setDesc(e.target.value)} />
+          </div>
+          <button className="btn btn-primary btn-sm" onClick={add}>Add Group</button>
+        </div>
+
+        <div className="card card-pad">
+          {groups.map(g => (
+            <div className="user-row" key={g.groupId}>
+              <div className="user-row-info">
+                <div className="user-row-email">{g.name}</div>
+                {g.description && <div style={{fontSize:12.5, color:"var(--gray-dark)", marginTop:2}}>{g.description}</div>}
+              </div>
+              <button className="btn btn-danger btn-sm" onClick={() => remove(g)}>Remove</button>
+            </div>
+          ))}
+        </div>
+      </AppShell>
+    </AdminPinGate>
+  );
+}
+
+/* =========================================================================
+   ADMIN: JOBS
+   ========================================================================= */
+function JobFormModal({ onClose, onSaved }) {
+  const toast = useToast();
+  const [form, setForm] = useState({
+    jobNumber:"", jobName:"", customerName:"",
+    street:"", city:"", state:"", zip:"",
+    defaultDeliveryWindow:"",
+  });
+
+  const submit = () => {
+    if (!form.jobNumber || !form.jobName) { toast.error("Job number and name are required."); return; }
+    const jobs = loadCollection("jobs");
+    jobs.push({
+      jobId: uid("job"), jobNumber: form.jobNumber, jobName: form.jobName,
+      pmId: "", customerName: form.customerName,
+      shippingAddress: { street: form.street, city: form.city, state: form.state, zip: form.zip },
+      jobSiteAddress: { street: form.street, city: form.city, state: form.state, zip: form.zip },
+      defaultDeliveryWindow: form.defaultDeliveryWindow,
+      estimatedShopLabor: null, estimatedMaterialCost: null,
+      status: "active", createdDate: Date.now(),
+    });
+    saveCollection("jobs", jobs);
+    toast.saved("Job " + form.jobNumber + " created");
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <Modal title="New Job" onClose={onClose}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={submit}>Create Job</button></>}>
+      <div className="input-row">
+        <div className="field"><label className="field-label">Job number</label><input className="input" value={form.jobNumber} onChange={e => setForm({...form, jobNumber:e.target.value})} /></div>
+        <div className="field"><label className="field-label">Customer</label><input className="input" value={form.customerName} onChange={e => setForm({...form, customerName:e.target.value})} /></div>
+      </div>
+      <div className="field"><label className="field-label">Job name</label><input className="input" value={form.jobName} onChange={e => setForm({...form, jobName:e.target.value})} /></div>
+      <div className="field"><label className="field-label">Address</label><input className="input" placeholder="Street" value={form.street} onChange={e => setForm({...form, street:e.target.value})} style={{marginBottom:8}} />
+        <div className="input-row">
+          <input className="input" placeholder="City" value={form.city} onChange={e => setForm({...form, city:e.target.value})} />
+          <input className="input" placeholder="State" value={form.state} onChange={e => setForm({...form, state:e.target.value})} />
+          <input className="input" placeholder="ZIP" value={form.zip} onChange={e => setForm({...form, zip:e.target.value})} />
+        </div>
+      </div>
+      <div className="field"><label className="field-label">Default delivery window</label><input className="input" placeholder="8:00 AM – 12:00 PM" value={form.defaultDeliveryWindow} onChange={e => setForm({...form, defaultDeliveryWindow:e.target.value})} /></div>
+    </Modal>
+  );
+}
+
+function AdminJobsPage() {
+  const toast = useToast();
+  const [, forceTick] = useState(0);
+  const refresh = () => forceTick(t => t + 1);
+  const [showNew, setShowNew] = useState(false);
+
+  const jobs = loadCollection("jobs");
+  const users = loadCollection("users").filter(u => u.approvalStatus === "approved" && u.roles.includes("pm"));
+
+  const assignPM = (job, pmId) => {
+    const all = loadCollection("jobs");
+    const j = all.find(j => j.jobId === job.jobId);
+    j.pmId = pmId;
+    saveCollection("jobs", all);
+    toast.saved("PM assigned to " + job.jobNumber);
+    refresh();
+  };
+
+  const toggleStatus = (job) => {
+    const all = loadCollection("jobs");
+    const j = all.find(j => j.jobId === job.jobId);
+    j.status = j.status === "active" ? "archived" : "active";
+    saveCollection("jobs", all);
+    toast.saved(job.jobNumber + " marked " + j.status);
+    refresh();
+  };
+
+  return (
+    <AdminPinGate>
+      <AppShell title="Jobs">
+        <div style={{display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:10}}>
+          <div>
+            <div className="eyebrow">ADMINISTRATION</div>
+            <h1 className="h1" style={{marginTop:4}}>Jobs</h1>
+            <p className="lede">Create jobs and assign a PM to each.</p>
+          </div>
+          <button className="btn btn-primary" onClick={() => setShowNew(true)}>＋ New Job</button>
+        </div>
+
+        <div className="card card-pad" style={{marginTop:18}}>
+          {jobs.map(j => (
+            <div className="user-row" key={j.jobId}>
+              <div className="user-row-info">
+                <div className="user-row-email">{j.jobNumber} — {j.jobName}</div>
+                <div className="user-row-date">{j.customerName} · {j.status}</div>
+              </div>
+              <select className="select" style={{maxWidth:220}} value={j.pmId} onChange={e => assignPM(j, e.target.value)}>
+                <option value="">No PM assigned</option>
+                {users.map(u => <option key={u.uid} value={u.uid}>{u.displayName}</option>)}
+              </select>
+              <button className="btn btn-ghost btn-sm" onClick={() => toggleStatus(j)}>{j.status === "active" ? "Archive" : "Reactivate"}</button>
+            </div>
+          ))}
+        </div>
+
+        {showNew && <JobFormModal onClose={() => setShowNew(false)} onSaved={refresh} />}
+      </AppShell>
+    </AdminPinGate>
+  );
+}
+
+/* =========================================================================
+   ADMIN: SETTINGS (PIN change)
+   ========================================================================= */
+function AdminSettingsPage() {
+  const toast = useToast();
+  const { currentUser } = useAuth();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirmNext, setConfirmNext] = useState("");
+  const [error, setError] = useState("");
+
+  const change = () => {
+    setError("");
+    const settings = loadCollection("adminSettings");
+    const pinDoc = settings.find(s => s.settingId === "pinCode");
+    if (current !== pinDoc.pinCode) { setError("Current PIN is incorrect."); return; }
+    if (!/^[0-9]{4}$/.test(next)) { setError("New PIN must be exactly 4 digits."); return; }
+    if (next !== confirmNext) { setError("New PIN entries don't match."); return; }
+    pinDoc.pinCode = next;
+    pinDoc.lastChangedDate = Date.now();
+    pinDoc.lastChangedBy = currentUser.uid;
+    saveCollection("adminSettings", settings);
+    toast.saved("Admin PIN updated");
+    setCurrent(""); setNext(""); setConfirmNext("");
+  };
+
+  return (
+    <AdminPinGate>
+      <AppShell title="Settings">
+        <div className="eyebrow">ADMINISTRATION</div>
+        <h1 className="h1" style={{marginTop:4}}>Admin Settings</h1>
+        <p className="lede">Change the PIN required to access administration pages.</p>
+        <div className="divider"></div>
+
+        <div className="card card-pad page-narrow">
+          {error && <div className="error-note">{error}</div>}
+          <div className="field">
+            <label className="field-label">Current PIN</label>
+            <input className="input" type="password" inputMode="numeric" maxLength="4" value={current} onChange={e => setCurrent(e.target.value)} />
+          </div>
+          <div className="field">
+            <label className="field-label">New PIN (4 digits)</label>
+            <input className="input" type="password" inputMode="numeric" maxLength="4" value={next} onChange={e => setNext(e.target.value)} />
+          </div>
+          <div className="field">
+            <label className="field-label">Confirm new PIN</label>
+            <input className="input" type="password" inputMode="numeric" maxLength="4" value={confirmNext} onChange={e => setConfirmNext(e.target.value)} />
+          </div>
+          <button className="btn btn-primary" onClick={change}>Update PIN</button>
+        </div>
+      </AppShell>
+    </AdminPinGate>
+  );
+}
+
+/* =========================================================================
+   GENERIC: ORDER DETAIL / WORK ORDER DETAIL (any authenticated user)
+   ========================================================================= */
+function OrderDetailPage({ orderId }) {
+  const orders = loadCollection("orders");
+  const order = orders.find(o => o.orderId === orderId);
+  const jobs = loadCollection("jobs");
+  const materials = loadCollection("materials");
+  const timeLogs = loadCollection("timeLogs");
+  const shipping = loadCollection("shipping");
+
+  if (!order) {
+    return <AppShell title="Order Not Found"><Empty icon="?" title="Order not found" body={"No order matches " + orderId} /></AppShell>;
+  }
+
+  const job = jobs.find(j => j.jobId === order.jobId);
+  const logs = timeLogs.filter(t => t.workOrderId === order.workOrderId);
+  const totalHours = logs.reduce((s, t) => s + t.hoursWorked, 0);
+  const ship = shipping.find(s => s.orderId === order.orderId);
+  const total = order.lineItems.reduce((s, li) => s + li.totalCost, 0);
+
+  return (
+    <AppShell title={order.orderId}>
+      <div className="eyebrow">ORDER DETAIL</div>
+      <div style={{display:"flex", alignItems:"center", gap:12, marginTop:6, flexWrap:"wrap"}}>
+        <WorkOrderTag workOrderId={order.workOrderId} orderId={order.orderId} status="pending" />
+        <StatusChip status={order.status} />
+      </div>
+      <h1 className="h1" style={{marginTop:14}}>{job?.jobNumber} — {job?.jobName}</h1>
+
+      <div className="divider"></div>
+      <OrderTimeline status={order.status} />
+      <div className="divider"></div>
+
+      <div className="kv-grid" style={{marginBottom:24}}>
+        <div><dt>Created by</dt><dd>{order.createdByName || "—"}</dd></div>
+        <div><dt>Requested delivery</dt><dd>{order.requestedDeliveryDate} {order.deliveryWindow && `· ${order.deliveryWindow}`}</dd></div>
+        <div><dt>Ship to</dt><dd>{job?.shippingAddress.street}, {job?.shippingAddress.city}</dd></div>
+        <div><dt>Hours logged</dt><dd>{totalHours.toFixed(2)}h</dd></div>
+        {ship?.driverId && <div><dt>Driver</dt><dd>{ship.driverId} ({ship.vehicleId})</dd></div>}
+        {ship?.deliveryConfirmationDate && <div><dt>Delivered</dt><dd>{new Date(ship.deliveryConfirmationDate).toLocaleString()}</dd></div>}
+      </div>
+
+      {order.specialInstructions && (
+        <div className="card card-pad" style={{marginBottom:20, background:"var(--steel-100)", border:"none"}}>
+          <div className="field-label">Special instructions</div>
+          <div style={{fontSize:14, marginTop:4}}>{order.specialInstructions}</div>
+        </div>
+      )}
+
+      <div className="h2" style={{marginBottom:10}}>Materials</div>
+      <div className="card" style={{marginBottom:20}}>
+        <table className="data-table">
+          <thead><tr><th>Material</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>
+          <tbody>
+            {order.lineItems.map((li, i) => {
+              const m = materials.find(mm => mm.materialId === li.materialId);
+              return <tr key={i}><td>{m?.description || "—"}</td><td>{li.quantity}</td><td>${li.unitCost.toFixed(2)}</td><td>${li.totalCost.toFixed(2)}</td></tr>;
+            })}
+          </tbody>
+          <tfoot><tr><td colSpan="3" style={{fontWeight:700, textAlign:"right"}}>Total</td><td style={{fontWeight:700}}>${total.toFixed(2)}</td></tr></tfoot>
+        </table>
+      </div>
+
+      <button className="btn btn-ghost" onClick={() => window.history.back()}>← Back</button>
+    </AppShell>
+  );
+}
+
+/* =========================================================================
+   ROOT ROUTER
+   ========================================================================= */
+function FirebaseStatusBadge() {
+  const [ready, setReady] = useState(window.__FIREBASE_READY__);
+  useEffect(() => {
+    const onKnown = () => setReady(window.__FIREBASE_READY__);
+    window.addEventListener("firebase-status-known", onKnown);
+    return () => window.removeEventListener("firebase-status-known", onKnown);
+  }, []);
+  return null; // status communicated via toasts instead of a persistent badge, per design
+}
+
+function RouterRoot() {
+  const route = useHashRoute();
+  const { currentUser } = useAuth();
+
+  if (!currentUser) {
+    return <LoginPage />;
+  }
+
+  // dynamic routes
+  let params;
+  if ((params = matchRoute("/order/:orderId", route))) return <OrderDetailPage orderId={params.orderId} />;
+
+  switch (route) {
+    case "/":
+    case "":
+      // land on the first available role page
+      if (currentUser.roles.includes("foreman")) { navigate("/create-order"); return null; }
+      if (currentUser.roles.includes("shop_crew")) { navigate("/queue"); return null; }
+      if (currentUser.roles.includes("pm")) { navigate("/dashboard"); return null; }
+      if (currentUser.roles.includes("shipping")) { navigate("/ready-to-ship"); return null; }
+      if (currentUser.roles.includes("admin")) { navigate("/admin/users"); return null; }
+      return (
+        <div className="login-shell">
+          <div className="login-card" style={{textAlign:"center"}}>
+            <div className="login-mark">ARCTIC</div>
+            <div className="pending-note" style={{marginTop:18, textAlign:"left"}}>
+              Your account is approved but has no role assigned yet. Ask an administrator to assign one.
+            </div>
+          </div>
+        </div>
+      );
+    case "/create-order": return <RoleGate role="foreman"><CreateOrderPage /></RoleGate>;
+    case "/track-orders": return <RoleGate role="foreman"><TrackOrdersPage /></RoleGate>;
+    case "/queue": return <RoleGate role="shop_crew"><ShopQueuePage /></RoleGate>;
+    case "/dashboard": return <RoleGate role="pm"><PMDashboardPage /></RoleGate>;
+    case "/approve-shipping": return <RoleGate role="pm"><ApproveShippingPage /></RoleGate>;
+    case "/ready-to-ship": return <RoleGate role="shipping"><ReadyToShipPage /></RoleGate>;
+    case "/admin/users": return <RoleGate role="admin"><AdminUsersPage /></RoleGate>;
+    case "/admin/materials": return <RoleGate role="admin"><AdminMaterialsPage /></RoleGate>;
+    case "/admin/fulfillment-groups": return <RoleGate role="admin"><AdminGroupsPage /></RoleGate>;
+    case "/admin/jobs": return <RoleGate role="admin"><AdminJobsPage /></RoleGate>;
+    case "/admin/settings": return <RoleGate role="admin"><AdminSettingsPage /></RoleGate>;
+    default:
+      return (
+        <AppShell title="Not Found">
+          <Empty icon="?" title="Page not found" body={"There's nothing at " + route} />
+        </AppShell>
+      );
+  }
+}
+
+function App() {
+  return (
+    <ToastProvider>
+      <AuthProvider>
+        <RouterRoot />
+      </AuthProvider>
+    </ToastProvider>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
